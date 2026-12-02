@@ -35,7 +35,7 @@
     },
     "engines": {
         "npm": ">=10.9.11",
-        "node": ">=22.0.0"
+        "node": ">=22.13.0"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
