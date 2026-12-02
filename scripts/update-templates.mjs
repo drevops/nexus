@@ -95,7 +95,7 @@ function buildTemplate(template, clones) {
     try {
       parsed[name] = globalThis.jsyaml.load(content);
     } catch (e) {
-      throw new Error(name + ' is not valid YAML: ' + e.message);
+      throw new Error(name + ' is not valid YAML: ' + e.message, { cause: e });
     }
   }
 

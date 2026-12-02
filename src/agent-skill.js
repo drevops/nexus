@@ -59,6 +59,6 @@ export function pastedDocument(text) {
   try {
     return JSON.parse(fenced ? fenced[1] : trimmed);
   } catch (e) {
-    throw new Error("That isn't valid JSON: " + e.message);
+    throw new Error("That isn't valid JSON: " + e.message, { cause: e });
   }
 }

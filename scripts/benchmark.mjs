@@ -116,7 +116,7 @@ async function measureSides(browser, sides, options) {
           console.log(prefix + ': ' + formatValue(measurement.load, 'ms'));
         } catch (e) {
           if (name === 'head') {
-            throw new Error(prefix + ': ' + e.message);
+            throw new Error(prefix + ': ' + e.message, { cause: e });
           }
 
           failed.add(name + ':' + diagram.id);
