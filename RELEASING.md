@@ -41,9 +41,10 @@ Releases are immutable, so a published release keeps its files and its tag. Chec
 
 ## Release a version
 
-Follow 2 rules for every release:
+Follow 3 rules for every release:
 
 - Release only by pushing the tag. A release published with the draft's **Publish release** button takes no files afterward, so it ships without them, though the site still deploys. The only fix is a new version.
+- Tag the latest commit of `main`. The draft's notes list every pull request merged into `main`, so a tag on an older commit publishes notes for changes its files lack.
 - Push 1 version tag at a time, so each run attaches its files to its own draft.
 
 To release a version:
