@@ -79,7 +79,7 @@ test('releases only a version tag', async (t) => {
 // Converts a GitHub Actions tag filter into a regular expression, for the
 // '+' and '*' the release filters use.
 function tagFilter(glob) {
-  const source = glob.replace(/\./g, '\\.').replace(/\*/g, '[^/]*');
+  const source = glob.replace(/[\\.]/g, '\\$&').replace(/\*/g, '[^/]*');
 
   return new RegExp('^' + source + '$');
 }
