@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering a contribution to Nexus. This guide covers setting up a local environment, hosting your own copy, running the linting and tests, submitting a change, checking a diagram document, updating the content-model templates and the vendored libraries, previewing a pull request on Netlify, how a release reaches GitHub Pages, and pulling in updates from the project template.
+Thank you for considering a contribution to Nexus. This guide covers setting up a local environment, hosting your own copy, running the linting and tests, submitting a change, checking a diagram document, updating the content-model templates and the vendored libraries, previewing a pull request on Netlify and pulling in updates from the project template. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
 ## Local setup
 
@@ -247,31 +247,7 @@ Without the variable the job is skipped, and without the token its deploy step i
 
 ## Releasing
 
-Every push to `main` updates a draft release that lists the pull requests merged since the last one. A release goes out when a maintainer pushes the draft's tag. Only maintainers and admins can create, move or delete tags.
-
-To publish a release:
-
-1. Run the **Benchmark** workflow on `main` from the **Actions** tab, and wait for it to pass. A failed run lists the scenarios that got slower since the last release in its summary. Fix them, or accept the slowdown, before you tag. [Measure performance](#measure-performance) covers the workflow.
-2. Open the draft release on GitHub and note its tag, such as `1.2.3`.
-3. Fetch `main`, tag its latest commit with that version and push the tag:
-
-       git fetch origin main
-       git tag 1.2.3 origin/main
-       git push origin 1.2.3
-
-   Check that `origin/main` is the commit the benchmark measured, which the report names as its head. When `main` has moved on since, run the benchmark again before you tag.
-
-The tag push runs `.github/workflows/release.yml` in 3 jobs:
-
-1. **Build** assembles `index.html`, `llms.txt`, `src/`, `assets/`, `templates/`, `schema/` and `skills/` with `npm run assemble` and stamps the tag as the app version. It packs the site into `nexus-<version>.tar.gz`, lists the checksum of every file in `checksums.txt` and attests the provenance of both files into `nexus-<version>.intoto.jsonl`.
-2. **Publish** attaches the 3 files to the draft with the same tag, or to a new draft when none matches, and publishes it.
-3. **Deploy** deploys the site to GitHub Pages, which serves it at https://nexus.drevops.com.
-
-A tag that isn't a version, such as `v1.2.3`, or a tag on a commit that isn't on `main` fails the workflow before anything is built. Releases are immutable, so a published release keeps its files and its tag. Publish a release only by pushing its tag. A release published with the draft's **Publish release** button can't take files afterward, so it ships without them, though the site still deploys. [`SECURITY.md`](SECURITY.md#verify-a-release) shows how to verify a release's files.
-
-Pushes to `main` never touch GitHub Pages: they run the tests and update the Netlify project's main address.
-
-GitHub Pages needs setting up once, under **Settings → Pages**: choose "GitHub Actions" as the source, enter `nexus.drevops.com` as the custom domain, and tick **Enforce HTTPS** once GitHub has issued the certificate. The domain resolves through a `CNAME` record for `nexus` in the `drevops.com` DNS zone that points at `drevops.github.io`. The repository has no `CNAME` file, because Pages ignores one when a workflow does the deploying. The old address, https://drevops.github.io/nexus/, redirects to the new one.
+A maintainer releases a version by pushing its tag. The release workflow then publishes the release files and deploys the site to GitHub Pages. [`RELEASING.md`](RELEASING.md) lists the steps, the files and the repository setup.
 
 ## Updating from the template
 

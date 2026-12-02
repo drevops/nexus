@@ -122,7 +122,7 @@ Each library in `assets/vendor/` is the published npm build that [`vendor.json`]
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) to run Nexus locally, run the tests, host your own copy or check a diagram document.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) to run Nexus locally, run the tests, host your own copy or check a diagram document. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
 
 ## License
 

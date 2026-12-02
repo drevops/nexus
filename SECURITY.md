@@ -23,19 +23,26 @@ You get a reply within 3 business days. After the report is confirmed, the fix s
 
 ## Verify a release
 
-Every release attaches 3 files:
+Every release attaches 4 files:
 
 - `nexus-<version>.tar.gz` holds the site exactly as GitHub Pages serves it.
 - `checksums.txt` lists the SHA-256 checksum of every file in the site.
-- `nexus-<version>.intoto.jsonl` holds the signed provenance attestation of the first 2 files.
+- `nexus-<version>.sha256` lists the SHA-256 checksums of the first 2 files.
+- `nexus-<version>.intoto.jsonl` holds the signed provenance attestation of the first 3 files.
+
+In the following commands, replace `1.2.3` with the release version. To check that a downloaded file arrived intact, run this command in the folder that holds it:
+
+```bash
+sha256sum --ignore-missing --check nexus-1.2.3.sha256
+```
+
+On macOS, run `shasum -a 256 --ignore-missing --check nexus-1.2.3.sha256` instead.
 
 GitHub also stores the attestation. To check that a file was built from this repository by that workflow, run the GitHub CLI in the folder that holds it:
 
 ```bash
 gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
 ```
-
-Replace `1.2.3` with the release version.
 
 To check a file that https://nexus.drevops.com serves, download `checksums.txt` from the release and verify its attestation first. Then download the file and compare it with its line in `checksums.txt`, where paths are relative to the site root:
 
