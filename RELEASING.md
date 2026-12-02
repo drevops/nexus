@@ -51,7 +51,7 @@ To release a version:
 
 1. Run the **Benchmark** workflow on `main` from the **Actions** tab, and wait for it to pass. A failed run lists the scenarios that got slower since the last release in its summary. Fix them, or accept the slowdown, before you tag. [Measure performance](CONTRIBUTING.md#measure-performance) covers the workflow.
 2. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
-3. Note the draft's tag, such as `1.2.3`.
+3. Pick the version, such as `1.2.3`. Use the draft's tag when it's the version you want. With no draft, pick the next version after the latest release.
 4. Fetch `main` and print its latest commit:
 
        git fetch origin main
@@ -65,10 +65,12 @@ To release a version:
        git push origin 1.2.3
 
 6. On the **Actions** tab, open the **Release** run for the tag. Confirm that it passes and that the release on the **Releases** page holds the 4 files from [What a release publishes](#what-a-release-publishes).
-7. Download `nexus-TAG.tar.gz` and verify it:
+7. Download `nexus-TAG.tar.gz`, `checksums.txt` and `nexus-TAG.sha256` into 1 folder, and verify each file there:
 
    ```bash
    gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
+   gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
+   gh attestation verify nexus-1.2.3.sha256 --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
    ```
 
 ## Change the release process
