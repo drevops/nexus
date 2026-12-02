@@ -143,7 +143,7 @@ export function rewriteTemplates(text, id, { version, refs, counts, size }) {
     block = replaceAll(block, SIZE_LINE, [size], 'size line');
     block = replaceAll(block, REF_LINE, refs, 'ref lines');
   } catch (e) {
-    throw new Error(id + ' in src/templates.js: ' + e.message);
+    throw new Error(id + ' in src/templates.js: ' + e.message, { cause: e });
   }
 
   return text.slice(0, start) + block + text.slice(end);
