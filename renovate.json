@@ -2,11 +2,18 @@
     "extends": ["config:recommended"],
     "automerge": true,
     "rangeStrategy": "bump",
-    "dependencyDashboard": true,
+    "dependencyDashboard": {
+        "enabled": true
+    },
     "pinDigests": true,
     "branchPrefix": "deps/",
     "minimumReleaseAge": "7 days",
+    "minimumReleaseAgePackageManagerSync": true,
     "internalChecksFilter": "strict",
+    "lockFileMaintenance": {
+        "enabled": true,
+        "automerge": true
+    },
     "packageRules": [
         {
             "matchDepNames": ["node", "yarn"],
@@ -22,6 +29,14 @@
             "matchPackageNames": ["*"],
             "groupName": "all dependencies",
             "groupSlug": "all"
+        },
+        {
+            "matchManagers": ["npm"],
+            "matchFileNames": ["package.json"],
+            "matchDepTypes": ["dependencies"],
+            "groupName": "runtime dependencies",
+            "groupSlug": "runtime",
+            "automerge": false
         }
     ]
 }

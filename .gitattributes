@@ -8,3 +8,4 @@
 /logo.svg        export-ignore
 /screenshot.png  export-ignore
 /.npmignore      export-ignore
+/.npmrc          export-ignore
