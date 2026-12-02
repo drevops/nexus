@@ -34,7 +34,7 @@
         "reset": "rm -Rf node_modules"
     },
     "engines": {
-        "npm": ">=10.9.11",
+        "npm": ">=11.10.0",
         "node": ">=22.13.0"
     },
     "devDependencies": {

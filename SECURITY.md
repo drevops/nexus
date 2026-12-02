@@ -30,13 +30,13 @@ Every release attaches 4 files:
 - `nexus-<version>.sha256` lists the SHA-256 checksums of the first 2 files.
 - `nexus-<version>.intoto.jsonl` holds the signed provenance attestation of the first 3 files.
 
-In the following commands, replace `1.2.3` with the release version. To check that a downloaded file arrived intact, run this command in the folder that holds it:
+In the following commands, replace `1.2.3` with the release version. To check that the downloads arrived intact, put `nexus-1.2.3.tar.gz`, `checksums.txt` and `nexus-1.2.3.sha256` in 1 folder and run this command there:
 
 ```bash
-sha256sum --ignore-missing --check nexus-1.2.3.sha256
+sha256sum --check nexus-1.2.3.sha256
 ```
 
-On macOS, run `shasum -a 256 --ignore-missing --check nexus-1.2.3.sha256` instead.
+On macOS, run `shasum -a 256 --check nexus-1.2.3.sha256` instead. The command fails when either file is missing or changed.
 
 GitHub also stores the attestation. To check that a file was built from this repository by that workflow, run the GitHub CLI in the folder that holds it:
 

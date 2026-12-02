@@ -196,22 +196,20 @@ test('runs Scorecard only on the default branch and CodeQL on pull requests too'
   assert.equal(scorecard.with.file_mode, 'git');
 });
 
-test('drafts the release notes from main on every push to main and every tag', () => {
+test('drafts the release notes only on pushes to main, 1 run at a time', () => {
   const drafter = WORKFLOWS.find(({ name }) => name === 'draft-release-notes.yml').workflow;
-  const step = drafter.jobs['release-drafter'].steps.find((item) => String(item.uses).startsWith('release-drafter/release-drafter@'));
 
-  assert.deepEqual(drafter.on, { push: { tags: ['*'], branches: ['main'] } });
+  assert.deepEqual(drafter.on, { push: { branches: ['main'] } });
   assert.deepEqual(drafter.concurrency, { group: '${{ github.workflow }}', 'cancel-in-progress': false });
-  assert.equal(step.with.commitish, 'main');
 });
 
-test('keeps the files OpenSSF Scorecard reads in source archives', async (t) => {
+test('keeps the files OpenSSF Scorecard and npm read in source archives', async (t) => {
   const ignored = readFileSync(join(ROOT, '.gitattributes'), 'utf8')
     .split('\n')
     .filter((line) => /\bexport-ignore\b/.test(line))
     .map((line) => line.trim().split(/\s+/)[0]);
 
-  for (const path of ['/.github', '/renovate.json', '/tests', '/package.json', '/SECURITY.md']) {
+  for (const path of ['/.github', '/renovate.json', '/tests', '/package.json', '/SECURITY.md', '/.npmrc']) {
     await t.test(path, () => {
       assert.ok(!ignored.some((pattern) => path === pattern || path.startsWith(pattern + '/')), path + ' is export-ignored');
     });

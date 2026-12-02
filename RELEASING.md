@@ -6,7 +6,7 @@ Follow this guide to release a new version of Nexus. It's for maintainers who ca
 
 A version tag is 3 numbers with an optional suffix, such as `1.2.3` or `1.2.3-rc.1`, with no `v`. Pushing a version tag starts `.github/workflows/release.yml`. Only maintainers and admins can create, move or delete tags.
 
-Every push to `main` and every tag runs the **Draft release notes** workflow. It keeps a draft release that lists the pull requests merged since the last release.
+Every push to `main` runs the **Draft release notes** workflow. It keeps a draft release that lists the pull requests merged since the last release.
 
 The release workflow runs 3 jobs:
 
@@ -52,16 +52,20 @@ To release a version:
 1. Run the **Benchmark** workflow on `main` from the **Actions** tab, and wait for it to pass. A failed run lists the scenarios that got slower since the last release in its summary. Fix them, or accept the slowdown, before you tag. [Measure performance](CONTRIBUTING.md#measure-performance) covers the workflow.
 2. Optional: On the repository's **Releases** page, open the draft release and edit its notes.
 3. Note the draft's tag, such as `1.2.3`.
-4. Fetch `main`, tag its latest commit with that version and push the tag:
+4. Fetch `main` and print its latest commit:
 
        git fetch origin main
+       git rev-parse origin/main
+
+   Confirm that the commit is the head the benchmark report names. When `main` has moved on since, run the benchmark again before you tag.
+
+5. Tag that commit with the version and push the tag:
+
        git tag 1.2.3 origin/main
        git push origin 1.2.3
 
-   Check that `origin/main` is the commit the benchmark measured, which the report names as its head. When `main` has moved on since, run the benchmark again before you tag.
-
-5. On the **Actions** tab, open the **Release** run for the tag. Confirm that it passes and that the release on the **Releases** page holds the 4 files from [What a release publishes](#what-a-release-publishes).
-6. Download `nexus-TAG.tar.gz` and verify it:
+6. On the **Actions** tab, open the **Release** run for the tag. Confirm that it passes and that the release on the **Releases** page holds the 4 files from [What a release publishes](#what-a-release-publishes).
+7. Download `nexus-TAG.tar.gz` and verify it:
 
    ```bash
    gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml

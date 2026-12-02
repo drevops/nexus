@@ -4,7 +4,7 @@ Thank you for considering a contribution to Nexus. This guide covers setting up 
 
 ## Local setup
 
-Nexus has no build step: it's static ES modules in `src/` plus vendored libraries under `assets/vendor/`. Browsers won't load ES modules over `file://`, so run the bundled dev server and open http://127.0.0.1:8000:
+Nexus has no build step: it's static ES modules in `src/` plus vendored libraries under `assets/vendor/`. Install Node.js 22.13.0 or later with npm 11.10.0 or later. Older npm releases ignore the 7-day `min-release-age` that `.npmrc` sets for new package versions. Browsers won't load ES modules over `file://`, so run the bundled dev server and open http://127.0.0.1:8000:
 
     npm install
     npm start
