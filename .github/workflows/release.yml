@@ -127,8 +127,18 @@ jobs:
           name: release
           path: release
 
+      # A running Release Drafter sets its draft's tag back to its own guess.
+      - name: Wait for Release Drafter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for run in $(gh run list --workflow draft-release-notes.yml --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId'); do
+            gh run watch "${run}" > /dev/null || true
+          done
+
       # The files must match the commit the tag points to, and a tag can be
-      # moved while the build runs.
+      # moved while the build runs or the job waits.
       - name: Check the tag has not moved
         env:
           GH_TOKEN: ${{ github.token }}
@@ -147,11 +157,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          # A running Release Drafter sets its draft's tag back to its own guess.
-          for run in $(gh run list --workflow draft-release-notes.yml --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId'); do
-            gh run watch "${run}" > /dev/null || true
-          done
-
           state="$(gh release view "${TAG}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' || echo 'none')"
 
           if [ "${state}" = 'published' ]; then

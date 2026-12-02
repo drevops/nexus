@@ -140,13 +140,15 @@ test('verifies the provenance of every release file before uploading it', () => 
 
 test("attaches the files to Release Drafter's draft before publishing it", () => {
   const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.publish.steps;
+  const wait = steps.findIndex((step) => step.name === 'Wait for Release Drafter');
   const moved = steps.findIndex((step) => step.name === 'Check the tag has not moved');
   const publish = steps.findIndex((step) => step.name === 'Publish the release');
   const script = steps[publish].run;
 
-  assert.ok(moved >= 0 && moved < publish, 'the release is published before the tag is checked');
+  assert.ok(wait >= 0 && wait < moved, 'the tag is checked before the wait for Release Drafter');
+  assert.ok(moved < publish, 'the release is published before the tag is checked');
+  assert.match(steps[wait].run, /gh run list --workflow draft-release-notes\.yml/);
   assert.match(steps[moved].run, /if \[ "\$\{tag_sha\}" != "\$\{GITHUB_SHA\}" \]; then/);
-  assert.match(script, /gh run list --workflow draft-release-notes\.yml/);
   assert.match(script, /gh release edit "\$\{draft\}" --tag "\$\{TAG\}" --title "\$\{TAG\}"/);
   assert.match(script, /gh release create "\$\{TAG\}" --title "\$\{TAG\}" --generate-notes --draft --verify-tag/);
   assert.ok(script.indexOf('gh release upload') < script.indexOf('--draft=false'), 'the release is published before its files are attached');
