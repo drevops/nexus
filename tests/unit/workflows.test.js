@@ -58,15 +58,31 @@ test('releases only a version tag', async (t) => {
   const check = steps.findIndex((step) => step.name === 'Check the tag');
   const pattern = new RegExp(steps[check].run.match(/=~ (\S+) \]\]/)[1]);
 
-  assert.deepEqual(release.on, { push: { tags: ['*'] } });
+  assert.deepEqual(Object.keys(release.on), ['push']);
+  assert.deepEqual(release.on.push, { tags: ['[0-9]+.[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+-*'] });
   assert.ok(check < steps.findIndex((step) => step.name === 'Stamp the release version'), 'the tag is stamped before it is checked');
 
   for (const [tag, expected] of dataProviderTags()) {
     await t.test(tag, () => {
       assert.equal(pattern.test(tag), expected);
+
+      if (expected) {
+        assert.ok(
+          release.on.push.tags.some((glob) => tagFilter(glob).test(tag)),
+          'no tag filter starts the workflow',
+        );
+      }
     });
   }
 });
+
+// Converts a GitHub Actions tag filter into a regular expression, for the
+// '+' and '*' the release filters use.
+function tagFilter(glob) {
+  const source = glob.replace(/\./g, '\\.').replace(/\*/g, '[^/]*');
+
+  return new RegExp('^' + source + '$');
+}
 
 function dataProviderTags() {
   return [
@@ -81,14 +97,60 @@ function dataProviderTags() {
   ];
 }
 
-test('builds only a tagged commit on main', () => {
+test('builds only a tagged commit on the default branch', () => {
   const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
   const checkout = steps.find((step) => String(step.uses).startsWith('actions/checkout@'));
-  const onMain = steps.findIndex((step) => step.name === 'Check the tag is on main');
+  const onDefault = steps.findIndex((step) => step.name === 'Check the tag is on the default branch');
 
   assert.equal(checkout.with['fetch-depth'], 0);
-  assert.match(steps[onMain].run, /git merge-base --is-ancestor "\$\{GITHUB_SHA\}" origin\/main/);
-  assert.ok(onMain < steps.findIndex((step) => step.name === 'Assemble static site'), 'the site is assembled before the tag is checked');
+  assert.equal(steps[onDefault].env.DEFAULT_BRANCH, '${{ github.event.repository.default_branch }}');
+  assert.match(steps[onDefault].run, /git merge-base --is-ancestor "\$\{GITHUB_SHA\}" "origin\/\$\{DEFAULT_BRANCH\}"/);
+  assert.ok(onDefault < steps.findIndex((step) => step.name === 'Assemble static site'), 'the site is assembled before the tag is checked');
+});
+
+test('writes and checks the checksums of the release files before attesting them', () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
+  const write = steps.findIndex((step) => step.name === 'Write the checksums of the release files');
+  const check = steps.findIndex((step) => step.name === 'Check the checksums of the release files');
+  const attest = steps.findIndex((step) => step.id === 'attest');
+
+  assert.ok(steps.findIndex((step) => step.name === 'Package the site') < write, 'the checksums are written before the site is packed');
+  assert.ok(write < check && check < attest, 'the checksums are written, checked and attested in that order');
+  assert.equal(steps[write]['working-directory'], 'release');
+  assert.equal(steps[write].run, 'sha256sum -- * > "nexus-${TAG}.sha256"');
+  assert.equal(steps[check].run, 'sha256sum --check "nexus-${TAG}.sha256"');
+  assert.equal(steps[attest].with['subject-path'], 'release/*');
+});
+
+test('verifies the provenance of every release file before uploading it', () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
+  const bundle = steps.findIndex((step) => step.name === 'Add the provenance bundle to the release files');
+  const verify = steps.findIndex((step) => step.name === 'Verify the provenance of the release files');
+
+  assert.ok(bundle < verify, 'the files are verified before the bundle is added');
+  assert.ok(verify < steps.findIndex((step) => step.name === 'Upload release files'), 'the files are uploaded before they are verified');
+  assert.equal(steps[verify]['working-directory'], 'release');
+  assert.equal(steps[verify].env.GH_TOKEN, '${{ github.token }}');
+  assert.match(steps[verify].run, /for file in \*; do/);
+  assert.match(
+    steps[verify].run,
+    /gh attestation verify "\$\{file\}" --bundle "nexus-\$\{TAG\}\.intoto\.jsonl" --repo "\$\{GITHUB_REPOSITORY\}" --signer-workflow "\$\{GITHUB_REPOSITORY\}\/\.github\/workflows\/release\.yml"/,
+  );
+});
+
+test("attaches the files to Release Drafter's draft before publishing it", () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.publish.steps;
+  const moved = steps.findIndex((step) => step.name === 'Check the tag has not moved');
+  const publish = steps.findIndex((step) => step.name === 'Publish the release');
+  const script = steps[publish].run;
+
+  assert.ok(moved >= 0 && moved < publish, 'the release is published before the tag is checked');
+  assert.match(steps[moved].run, /if \[ "\$\{tag_sha\}" != "\$\{GITHUB_SHA\}" \]; then/);
+  assert.match(script, /gh run list --workflow draft-release-notes\.yml/);
+  assert.match(script, /gh release edit "\$\{draft\}" --tag "\$\{TAG\}" --title "\$\{TAG\}"/);
+  assert.match(script, /gh release create "\$\{TAG\}" --title "\$\{TAG\}" --generate-notes --draft --verify-tag/);
+  assert.ok(script.indexOf('gh release upload') < script.indexOf('--draft=false'), 'the release is published before its files are attached');
+  assert.match(script, /--latest="\$\{latest\}"/);
 });
 
 test('attaches the provenance bundle to the release files after attesting them', () => {
@@ -116,7 +178,7 @@ test('deploys the site only after the release is published', () => {
 
   assert.equal(jobs.publish.needs, 'build');
   assert.equal(jobs.deploy.needs, 'publish');
-  assert.deepEqual(jobs.publish.permissions, { contents: 'write' });
+  assert.deepEqual(jobs.publish.permissions, { actions: 'read', contents: 'write' });
   assert.equal(jobs.build.permissions.contents, 'read');
   assert.equal(jobs.deploy.permissions.contents, undefined);
 });
@@ -129,6 +191,16 @@ test('runs Scorecard only on the default branch and CodeQL on pull requests too'
   assert.equal(audit.jobs.audit.if, "${{ github.event_name != 'pull_request' }}");
   assert.doesNotMatch(String(audit.jobs.security.if), /pull_request/);
   assert.equal(scorecard.with.publish_results, true);
+  assert.equal(scorecard.with.file_mode, 'git');
+});
+
+test('drafts the release notes from main on every push to main and every tag', () => {
+  const drafter = WORKFLOWS.find(({ name }) => name === 'draft-release-notes.yml').workflow;
+  const step = drafter.jobs['release-drafter'].steps.find((item) => String(item.uses).startsWith('release-drafter/release-drafter@'));
+
+  assert.deepEqual(drafter.on, { push: { tags: ['*'], branches: ['main'] } });
+  assert.deepEqual(drafter.concurrency, { group: '${{ github.workflow }}', 'cancel-in-progress': false });
+  assert.equal(step.with.commitish, 'main');
 });
 
 test('keeps the files OpenSSF Scorecard reads in source archives', async (t) => {
