@@ -6,6 +6,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { TEMPLATES, templatePath } from '../../src/templates.js';
 import { SKILL_PATH, skillUrl } from '../../src/agent-skill.js';
 import { MANUAL_PAGES } from '../../src/manual.js';
+import { EMBED_FILES } from '../../scripts/lib/embed-build.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SITE = join(ROOT, '_site');
@@ -81,6 +82,12 @@ test('ships every image the manual shows', () => {
 
   assert.ok(images.length > 0);
   images.forEach((image) => assert.ok(existsSync(join(SITE, image)), image + ' is missing from _site'));
+});
+
+test('ships the embeddable Nexus', () => {
+  for (const file of EMBED_FILES) {
+    assert.ok(existsSync(join(SITE, 'embed', file)), 'embed/' + file + ' is missing from _site');
+  }
 });
 
 test('ships every template', () => {

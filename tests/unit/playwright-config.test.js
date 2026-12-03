@@ -48,6 +48,12 @@ test('picks a free port and records it in NEXUS_E2E_PORT for the workers', async
   assert.ok(await canListen(Number(port)), 'port ' + port + ' is taken');
 });
 
+test('builds the embeddable Nexus once before the run', async () => {
+  const config = await loadConfig('setup', '45680');
+
+  assert.equal(config.globalSetup, './tests/e2e/global-setup.mjs');
+});
+
 test('never reuses a server another checkout started', async () => {
   const config = await loadConfig('reuse', '45679');
 
