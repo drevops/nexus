@@ -105,6 +105,7 @@ test('builds the script and the stylesheet from a copy of the site with a stampe
   assert.match(script, /\bvar Nexus\s*=/);
   assert.ok(script.includes('9.8.7'), 'the script does not carry the stamped version');
   assert.ok(script.includes('stage-root'), 'the script does not carry the app markup');
+  assert.ok(script.includes('cytoscapeDagre'), 'the script does not carry the vendor scripts');
   assert.ok(script.indexOf('cytoscapeDagre') < script.indexOf('var Nexus'), 'the vendor scripts do not run before the app');
   assert.ok(!script.includes('Unable to autoload'), 'the script carries the Shoelace autoloader');
   assert.match(style, /\.nexus-app/);
