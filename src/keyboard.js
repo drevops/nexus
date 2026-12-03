@@ -35,7 +35,9 @@ const CHOICE_CONTROLS = 'select, [role="menuitem"], [role="menuitemcheckbox"], [
 
 let viewOpen = false;
 
-let pressedInApp = true;
+// Standalone, fromApp() takes every key, so this matters only on a host page,
+// where no key with nothing focused is the app's until a press lands in it.
+let pressedInApp = false;
 
 /**
  * Returns the label of an element's shortcut on this platform, such as '⌘S'
