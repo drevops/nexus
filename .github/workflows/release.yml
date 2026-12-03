@@ -8,6 +8,9 @@ on:
 
 permissions: {}
 
+env:
+  NODE_VERSION: 26
+
 jobs:
   build:
     name: Build
@@ -44,6 +47,15 @@ jobs:
             exit 1
           fi
 
+      # No dependency cache, so nothing another workflow wrote reaches a release.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
       - name: Assemble static site
         run: npm run assemble
 
@@ -51,6 +63,11 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: echo "export const VERSION = '${TAG}';" > _site/src/version.js
+
+      # The embed bundles src/version.js, so it is built again from the stamped
+      # site.
+      - name: Build the embed with the release version
+        run: npm run build-embed
 
       - name: Package the site
         env:
