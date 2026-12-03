@@ -4,8 +4,8 @@
  * index.html is the single source of what the app needs, so the build reads
  * it rather than keeping a list of its own:
  *
- * - its body markup, without the scripts, is what `Nexus.mount()` draws, and
- *   reaches `src/embed.js` as the `nexus:markup` module;
+ * - its body markup, up to the scripts at its end, is what `Nexus.mount()`
+ *   draws, and reaches `src/embed.js` as the `nexus:markup` module;
  * - its classic vendor scripts open the bundle, in page order, so they set
  *   their globals and register with each other as they do on the page;
  * - its import map resolves the bare `preact`, `preact/hooks` and `htm`
@@ -36,8 +36,8 @@ const AUTOLOADER_STUB = 'export function discover() {\n  return Promise.resolve(
  * Returns the parts of a page the embed is built from: `markup`,
  * `classicScripts`, `importMap` and `stylesheets`.
  *
- * Throws when the page has no body, or an import map that is not JSON or has
- * no imports.
+ * Throws when the page has no body, markup after a script in its body, or an
+ * import map that is not JSON or has no imports.
  */
 export function pageParts(html) {
   const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
@@ -47,7 +47,7 @@ export function pageParts(html) {
   }
 
   return {
-    markup: body[1].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').trim(),
+    markup: bodyMarkup(body[1]),
     classicScripts: classicScripts(html),
     importMap: importMap(html),
     stylesheets: [...html.matchAll(/<link\b[^>]*>/gi)]
@@ -55,6 +55,22 @@ export function pageParts(html) {
       .filter((tag) => attribute(tag, 'rel') === 'stylesheet')
       .map((tag) => attribute(tag, 'href')),
   };
+}
+
+// The markup ends at the body's first script. Only empty script elements may
+// follow it, so no markup is cut off.
+function bodyMarkup(content) {
+  const first = content.search(/<script\b/i);
+
+  if (first === -1) {
+    return content.trim();
+  }
+
+  if (!/^(?:\s*<script\b[^>]*><\/script[^>]*>)*\s*$/i.test(content.slice(first))) {
+    throw new Error('The page has markup after a script in its body.');
+  }
+
+  return content.slice(0, first).trim();
 }
 
 function attribute(tag, name) {

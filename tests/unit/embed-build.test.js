@@ -32,9 +32,9 @@ function dataProviderPages() {
   return [
     ['an empty body', '<html><head></head><body></body></html>', empty],
     [
-      'markup between the body tags without its scripts',
-      '<body>\n<header id="a">A</header>\n<script>inline()</script>\n<main id="b"></main>\n<script type="module" src="src/main.js"></script>\n</body>',
-      { ...empty, markup: '<header id="a">A</header>\n\n<main id="b"></main>' },
+      'markup between the body tags without the scripts after it',
+      '<body>\n<header id="a">A</header>\n<main id="b"></main>\n<script src="a.js" defer></script>\n<script type="module" src="src/main.js"></script >\n</body>',
+      { ...empty, markup: '<header id="a">A</header>\n<main id="b"></main>', classicScripts: ['a.js'] },
     ],
     ['a body with attributes', '<body class="page" data-x="1"><p>Text</p></body>', { ...empty, markup: '<p>Text</p>' }],
     [
@@ -66,6 +66,8 @@ test('rejects a page without a body or with an import map it cannot read', async
 function dataProviderBrokenPages() {
   return [
     ['no body', '<html><head></head></html>', 'The page has no body.'],
+    ['markup after a script', '<body><header></header><script src="a.js"></script><main></main></body>', 'The page has markup after a script in its body.'],
+    ['an inline script in the body', '<body><header></header><script>start()</script></body>', 'The page has markup after a script in its body.'],
     ['an import map that is not JSON', '<script type="importmap">{ imports: }</script><body></body>', 'The page has an import map that is not JSON.'],
     ['an import map without imports', '<script type="importmap">{ "scopes": {} }</script><body></body>', 'The page has an import map without imports.'],
   ];
