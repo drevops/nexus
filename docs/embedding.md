@@ -1,0 +1,96 @@
+# Embed Nexus in a page
+
+Nexus also ships as 2 files, `nexus.js` and `nexus.css`, that draw the whole app inside 1 element of another page. Follow this page to show a content model on a page of your own, such as an administration page of a Drupal site. It's for developers who build that page, and it covers adding Nexus, the options it takes and what changes when Nexus runs inside your page.
+
+## Add Nexus to a page
+
+Every release archive holds the 2 files in its `embed/` folder, and `npm run assemble` builds them into `_site/embed/`. `nexus.js` loads `nexus.css` from the same folder, so keep the 2 files together.
+
+To draw a saved diagram on your page:
+
+1. Copy the files of a Nexus release to your server, such as into `/nexus/`. `embed/nexus.js` and `embed/nexus.css` are enough to draw a diagram. The rest of the release serves the templates, the **Create with AI** skill and the images of the manual.
+2. Add an element for Nexus with the height the app takes:
+
+   ```html
+   <div id="diagram" style="height: 640px"></div>
+   ```
+
+3. Load `nexus.js` and call `Nexus.mount()` with the element's id and the diagram:
+
+   ```html
+   <script src="/nexus/embed/nexus.js"></script>
+   <script>
+     fetch('/diagrams/site.nexus.json')
+       .then((response) => response.json())
+       .then((doc) => Nexus.mount('diagram', { document: doc }));
+   </script>
+   ```
+
+   Replace `/diagrams/site.nexus.json` with the address of a saved diagram. Confirm that the diagram draws inside the element.
+
+To draw a site's own config instead, pass `config`. It takes the parsed config, keyed by config name such as `node.type.article` or by filename such as `node.type.article.yml`. Nexus reads the same config it reads from a config folder: content types, vocabularies, media types, paragraph types, block types, field storages and fields.
+
+```js
+Nexus.mount('diagram', {
+  config: {
+    'node.type.article': { type: 'article', name: 'Article' },
+    'taxonomy.vocabulary.tags': { vid: 'tags', name: 'Tags' },
+  },
+  title: 'My site',
+});
+```
+
+Without `document` or `config`, Nexus opens on its landing screen.
+
+## Options
+
+`Nexus.mount()` takes the element or its id, then an object with these options:
+
+| Option | Value | Default |
+|---|---|---|
+| `document` | A saved `.nexus.json` document, as an object | None |
+| `config` | Parsed Drupal config, keyed by config name | None |
+| `annotations` | An [annotation overlay](annotations.md) for `config`, in the shape of `annotations.yml` | None |
+| `title` | The diagram's title | The document's title, or `Content model` for config |
+| `theme` | `light` or `dark` | The theme saved in the browser, or the system theme |
+| `stylesheet` | The address of `nexus.css` | `nexus.css` in the folder of `nexus.js` |
+| `baseUrl` | The address of the folder that holds `templates/`, `skills/` and `docs/assets/` | The parent of the folder that holds `nexus.js` |
+
+`document` and `config` can't be passed together, and `annotations` applies to `config` only. A relative `stylesheet` or `baseUrl` resolves against your page.
+
+`Nexus.mount()` returns a promise. It rejects with an `Error` that names the problem: a missing element, an unknown option, a value of the wrong type or a second call on the same page. A rejection leaves your page as it was.
+
+## Open another diagram
+
+The promise resolves with 2 functions that replace the diagram on screen:
+
+| Function | Opens |
+|---|---|
+| `openDocument(doc, { title })` | A saved `.nexus.json` document |
+| `openConfig(config, { annotations, title })` | Parsed Drupal config, keyed by config name |
+
+Each function throws an `Error` when the diagram can't be drawn, such as config with no bundle in it.
+
+```js
+const nexus = await Nexus.mount('diagram', { config: siteConfig });
+
+nexus.openDocument(savedDocument, { title: 'Last release' });
+```
+
+## How Nexus behaves on your page
+
+Nexus draws inside a shadow root on your element, so your page's styles and Nexus's styles stay apart. On your page, Nexus:
+
+- Leaves your page's title and address alone, and opens no `#doc=` link.
+- Leaves **Copy link** out of the **Save as** menu, because a link reopens the diagram on the page that made it.
+- Puts its light or dark theme on the app only.
+- Takes a key only when it's pressed in a control of Nexus, or when nothing has focus and your last click was in Nexus. A pinch over your page zooms your page.
+- Requests `nexus.css` and nothing else when you pass a diagram. The templates, the skill and the images of the manual load from `baseUrl` when someone opens them.
+
+Plan for these limits:
+
+- A page holds 1 Nexus, for as long as the page is open.
+- `nexus.js` defines the globals `Nexus`, `cytoscape`, `dagre`, `cytoscapeDagre`, `cytoscapeSvg` and `jsyaml`, so a page with its own Cytoscape gets the copy Nexus ships.
+- Sizes in Nexus follow your page's root font size, because Nexus sets them in `rem`.
+- Nexus keeps its preferences under the browser keys listed in [Privacy and security](privacy-and-security.md#privacy), so every page of your site shares them.
+- On a page with a Content Security Policy, allow scripts and styles from the folder of the 2 files, inline styles, `data:` and `blob:` images and `data:` requests.
