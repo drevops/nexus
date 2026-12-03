@@ -255,9 +255,9 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
 
   for (const [name, container, options, message] of dataProviderBadMounts()) {
     test('rejects ' + name + ' and leaves the page as it was', async ({ page }) => {
-      expect(await page.evaluate(([target, mountOptions]) => window.Nexus.mount(target, mountOptions).then(null, (error) => error.message), [container, options])).toBe(
-        message,
-      );
+      expect(
+        await page.evaluate(([target, mountOptions]) => window.Nexus.mount(target, mountOptions).then(null, (error) => error.message), [container, options]),
+      ).toBe(message);
       expect(await page.evaluate(() => document.getElementById('diagram').shadowRoot)).toBeNull();
 
       expect(await mount(page, { document: UMAMI })).toBeNull();
@@ -297,7 +297,12 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
 function dataProviderBadMounts() {
   return [
     ['a container that is missing', 'missing', {}, 'Nexus.mount() takes the container element or its id.'],
-    ['an unknown option', 'diagram', { colour: 'red' }, 'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet and baseUrl.'],
+    [
+      'an unknown option',
+      'diagram',
+      { colour: 'red' },
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet and baseUrl.',
+    ],
     ['a document and a config', 'diagram', { document: {}, config: {} }, 'Nexus.mount() takes a document or a config, not both.'],
     ['an unknown theme', 'diagram', { theme: 'blue' }, 'The theme must be light or dark.'],
   ];

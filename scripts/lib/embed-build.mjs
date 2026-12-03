@@ -50,7 +50,10 @@ export function pageParts(html) {
     markup: body[1].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').trim(),
     classicScripts: classicScripts(html),
     importMap: importMap(html),
-    stylesheets: [...html.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]).filter((tag) => attribute(tag, 'rel') === 'stylesheet').map((tag) => attribute(tag, 'href')),
+    stylesheets: [...html.matchAll(/<link\b[^>]*>/gi)]
+      .map((match) => match[0])
+      .filter((tag) => attribute(tag, 'rel') === 'stylesheet')
+      .map((tag) => attribute(tag, 'href')),
   };
 }
 

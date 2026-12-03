@@ -42,7 +42,8 @@ export function readMountOptions(options, urls) {
     annotations: readObject(given.annotations, 'The annotations must be an object.'),
     title: readTitle(given.title),
     theme: readTheme(given.theme),
-    stylesheet: given.stylesheet === undefined ? new URL('nexus.css', defaultsFrom).href : readUrl(given.stylesheet, urls.pageUrl, 'The stylesheet must be a URL.'),
+    stylesheet:
+      given.stylesheet === undefined ? new URL('nexus.css', defaultsFrom).href : readUrl(given.stylesheet, urls.pageUrl, 'The stylesheet must be a URL.'),
     baseUrl: folderUrl(given.baseUrl === undefined ? new URL('../', defaultsFrom).href : readUrl(given.baseUrl, urls.pageUrl, 'The base URL must be a URL.')),
   };
 }

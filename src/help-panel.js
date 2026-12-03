@@ -94,13 +94,7 @@ function Contents({ navRef, pages, current, anchor }) {
           </div>`,
       )}
     ${pages.length ? null : html`<p class="panel__note help__empty">No page matches.</p>`}
-    <button
-      id="help-about"
-      type="button"
-      class="help__about"
-      title="Show the version and licence of Nexus"
-      onClick=${() => $('about-dialog').show()}
-    >
+    <button id="help-about" type="button" class="help__about" title="Show the version and licence of Nexus" onClick=${() => $('about-dialog').show()}>
       ${rawIcon('nexus')}About Nexus
     </button>
   </nav>`;
