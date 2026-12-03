@@ -66,11 +66,35 @@ function bodyMarkup(content) {
     return content.trim();
   }
 
-  if (!/^(?:\s*<script\b[^>]*><\/script[^>]*>)*\s*$/i.test(content.slice(first))) {
+  if (!onlyEmptyScripts(content.slice(first))) {
     throw new Error('The page has markup after a script in its body.');
   }
 
   return content.slice(0, first).trim();
+}
+
+// Whether the text holds nothing but script elements whose end tag follows
+// their start tag, such as `<script src="a.js" defer></script>`.
+function onlyEmptyScripts(text) {
+  let rest = text.trim().toLowerCase();
+
+  while (rest !== '') {
+    const startEnd = rest.indexOf('>');
+
+    if (!rest.startsWith('<script') || startEnd === -1 || !rest.startsWith('</script', startEnd + 1)) {
+      return false;
+    }
+
+    const endEnd = rest.indexOf('>', startEnd + 1);
+
+    if (endEnd === -1) {
+      return false;
+    }
+
+    rest = rest.slice(endEnd + 1).trim();
+  }
+
+  return true;
 }
 
 function attribute(tag, name) {

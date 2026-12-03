@@ -68,6 +68,8 @@ function dataProviderBrokenPages() {
     ['no body', '<html><head></head></html>', 'The page has no body.'],
     ['markup after a script', '<body><header></header><script src="a.js"></script><main></main></body>', 'The page has markup after a script in its body.'],
     ['an inline script in the body', '<body><header></header><script>start()</script></body>', 'The page has markup after a script in its body.'],
+    ['a script without its end tag', '<body><header></header><script src="a.js"></body>', 'The page has markup after a script in its body.'],
+    ['an end tag left open', '<body><header></header><script src="a.js"></script</body>', 'The page has markup after a script in its body.'],
     ['an import map that is not JSON', '<script type="importmap">{ imports: }</script><body></body>', 'The page has an import map that is not JSON.'],
     ['an import map without imports', '<script type="importmap">{ "scopes": {} }</script><body></body>', 'The page has an import map without imports.'],
   ];
