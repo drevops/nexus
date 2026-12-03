@@ -110,6 +110,8 @@ export function initAiDialog(open) {
   const dialog = $('ai-dialog');
   const url = siteUrl(SKILL_PATH);
 
+  // The markup's relative href would resolve against the page.
+  $('ai-download-skill').setAttribute('href', url);
   $('ai-prompt').textContent = agentPrompt(url);
   $('ai-install').textContent = installCommand(url);
   $('landing-ai').addEventListener('click', showAiDialog);

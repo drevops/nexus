@@ -101,4 +101,4 @@ Plan for these limits:
 - `nexus.js` defines the globals `Nexus`, `cytoscape`, `dagre`, `cytoscapeDagre`, `cytoscapeSvg` and `jsyaml`, so a page with its own Cytoscape gets the copy Nexus ships.
 - Sizes in Nexus follow your page's root font size, because Nexus sets them in `rem`.
 - Nexus keeps its preferences under the browser keys listed in [Privacy and security](privacy-and-security.md#privacy), so every page of your site shares them.
-- On a page with a Content Security Policy, allow scripts and styles from the folder of the 2 files, inline styles, `data:` and `blob:` images and `data:` requests.
+- On a page with a Content Security Policy, allow scripts and styles from the folder of the 2 files, inline styles, `data:` and `blob:` images and `data:` requests. Allow your own `Nexus.mount()` call too: put it in a script file, or list its hash or a nonce.

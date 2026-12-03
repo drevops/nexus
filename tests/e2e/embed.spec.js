@@ -253,6 +253,7 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
 
     await page.locator('#help-toggle').click();
     expect(await page.locator('.help__content img').first().getAttribute('src')).toMatch(/^http:\/\/[^/]+\/elsewhere\/docs\/assets\/[\w-]+\.png$/);
+    expect(await page.locator('#ai-download-skill').getAttribute('href')).toMatch(/^http:\/\/[^/]+\/elsewhere\/skills\/create-nexus-diagram\/SKILL\.md$/);
 
     // The landing downloads the templates when it opens.
     await openFrom(page, 'import');

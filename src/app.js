@@ -146,7 +146,13 @@ function showTitle(title) {
 }
 
 // `origin` labels the first version in the diagram's history.
+// Counts the diagrams drawn, so a link that finishes decoding can tell
+// whether another diagram opened meanwhile.
+let drawnDiagrams = 0;
+
 function showDiagram(modelData, options, origin) {
+  drawnDiagrams += 1;
+
   const controller = render(modelData, options);
   attachBuilder(controller.cy, controller.diagramDefaults().mode === 'edit');
   showTitle((modelData.meta && modelData.meta.title) || DEFAULT_TITLE);
@@ -518,14 +524,25 @@ async function openLink() {
     return;
   }
 
+  const drawn = drawnDiagrams;
+
   showError('');
   showLoader('Opening diagram…');
   try {
-    showDocument(await decodeDocument(params.encoded), 'Opened a link');
+    const doc = await decodeDocument(params.encoded);
+
+    // A diagram the page opened while the link decoded stays on screen.
+    if (drawnDiagrams !== drawn) {
+      return;
+    }
+
+    showDocument(doc, 'Opened a link');
     focusLinkedEntity(params.focus);
   } catch (e) {
-    showLanding();
-    showError('Could not open that diagram: ' + e.message);
+    if (drawnDiagrams === drawn) {
+      showLanding();
+      showError('Could not open that diagram: ' + e.message);
+    }
   } finally {
     hideLoader();
   }

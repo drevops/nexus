@@ -99,6 +99,7 @@ function dataProviderInvalidOptions() {
     ['a stylesheet that is not text', { stylesheet: 1 }, 'The stylesheet must be a URL.'],
     ['a base URL that is not text', { baseUrl: {} }, 'The base URL must be a URL.'],
     ['a base URL that is not a URL', { baseUrl: 'http://[' }, 'The base URL must be a URL.'],
+    ['a base URL that resolves no file', { baseUrl: 'data:text/plain,assets' }, 'The base URL must be a URL.'],
     ['ownsPage as text', { ownsPage: 'yes' }, 'ownsPage must be true or false.'],
   ];
 }

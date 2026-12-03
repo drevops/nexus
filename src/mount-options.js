@@ -136,7 +136,7 @@ function readUrl(value, base, message) {
 }
 
 // A base URL names a folder, so files resolve inside it rather than beside
-// it.
+// it. A URL with no path, such as a data: URL, resolves no file.
 function folderUrl(href) {
   const url = new URL(href);
 
@@ -145,6 +145,10 @@ function folderUrl(href) {
 
   if (!url.pathname.endsWith('/')) {
     url.pathname += '/';
+  }
+
+  if (!URL.canParse('templates/', url.href)) {
+    throw new Error('The base URL must be a URL.');
   }
 
   return url.href;

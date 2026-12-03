@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YLKlEIeU8rIja+3eOVh4SpQ3nz9qzb9x6kHTKsi9s2Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LpinAqtQoCl2pxqV1xI0pjoc01FxsVwLiuUv/PvVMCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Nexus - Drupal content-model diagrams</title>
@@ -13,6 +13,6 @@
 <body>
 <div id="nexus"></div>
 <script src="dist/nexus.js"></script>
-<script>Nexus.mount('nexus', { ownsPage: true });</script>
+<script>Nexus.mount('nexus', { ownsPage: true }).catch((error) => document.body.prepend('Nexus could not start: ' + error.message + ' Reload the page to try again.'));</script>
 </body>
 </html>

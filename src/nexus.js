@@ -153,10 +153,21 @@ export async function mount(container, options) {
     throw new Error('Nexus is already mounted on this page.');
   }
 
-  const settings = readMountOptions(options, urls());
-  const shadow = shadowFor(hostElement(container));
-
+  // Taken before the options are read, since a getter on them can run code
+  // that mounts again.
   mounted = true;
+
+  let settings;
+  let shadow;
+
+  try {
+    settings = readMountOptions(options, urls());
+    shadow = shadowFor(hostElement(container));
+  } catch (error) {
+    mounted = false;
+
+    throw error;
+  }
 
   return start(shadow, settings);
 }
