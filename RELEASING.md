@@ -10,7 +10,7 @@ Every push to `main` runs the **Draft release notes** workflow. It keeps a draft
 
 The release workflow runs 3 jobs:
 
-1. **Build** stops when the tag isn't a version or the tagged commit isn't on `main`. It installs the dependencies and assembles `index.html`, `llms.txt`, `src/`, `assets/`, `templates/`, `schema/`, `skills/` and `docs/` with `npm run assemble`. It stamps the tag as the app version, then builds `embed/nexus.js` and `embed/nexus.css` from the stamped site with `npm run build-embed`. It packs and checksums the site, attests the provenance of the files and verifies each file against that attestation with `gh attestation verify`.
+1. **Build** stops when the tag isn't a version or the tagged commit isn't on `main`. It installs the dependencies and stamps the tag as the app version in `src/version.js`. `npm run assemble` then builds `dist/nexus.js` and `dist/nexus.css` and assembles them with `index.html`, `llms.txt`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon. It packs and checksums the site, attests the provenance of the files and verifies each file against that attestation with `gh attestation verify`.
 2. **Publish** checks that the tag still points to the commit it built. It attaches the files to Release Drafter's draft and publishes the release. When the draft carries a different guessed version, the job renames it to the tag. With no draft, it creates one.
 3. **Deploy** deploys the site to GitHub Pages, which serves it at https://nexus.drevops.com.
 
@@ -18,7 +18,7 @@ In the following filenames, `TAG` is the version tag. Every release attaches 4 f
 
 | File | Contents |
 |---|---|
-| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with the embeddable `embed/nexus.js` and `embed/nexus.css` |
+| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with `dist/nexus.js` and `dist/nexus.css` |
 | `checksums.txt` | The SHA-256 checksum of every file in the site |
 | `nexus-TAG.sha256` | The SHA-256 checksums of `nexus-TAG.tar.gz` and `checksums.txt` |
 | `nexus-TAG.intoto.jsonl` | The signed build provenance attestation of the other 3 files |

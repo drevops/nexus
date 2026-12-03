@@ -12,13 +12,14 @@
  * its shortcut. Escape, a pointer press, a resize, a scroll, the window
  * losing focus or a shortcut closes it.
  *
- * On a host page the app takes only the keys meant for it: those pressed in
- * a control of the app, and those pressed with nothing focused after the
- * last pointer press landed in the app.
+ * The app takes only the keys meant for it: those pressed in a control of the
+ * app, and those pressed with nothing focused while the last pointer press
+ * landed in the app. An app that owns the page counts as pressed until the
+ * first press lands elsewhere.
  */
 
 import { allowedWhileFocused, formatShortcut, matchShortcut, placeHints } from './shortcuts.js';
-import { $, fromApp, queryAll } from './dom.js';
+import { $, fromApp, ownsPage, queryAll } from './dom.js';
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -35,8 +36,7 @@ const CHOICE_CONTROLS = 'select, [role="menuitem"], [role="menuitemcheckbox"], [
 
 let viewOpen = false;
 
-// Standalone, fromApp() takes every key, so this matters only on a host page,
-// where no key with nothing focused is the app's until a press lands in it.
+// Set by initShortcuts() and every pointer press.
 let pressedInApp = false;
 
 /**
@@ -241,6 +241,8 @@ function onKeydown(evt) {
  * Runs the shortcut of each control and toggles the shortcut view on F1.
  */
 export function initShortcuts() {
+  pressedInApp = ownsPage();
+
   // A Shoelace select stops the key presses it gets from propagating, so the
   // shortcuts are read in the capture phase.
   document.addEventListener('keydown', onKeydown, true);

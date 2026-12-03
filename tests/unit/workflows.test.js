@@ -129,15 +129,15 @@ function dataProviderAssemblingJobs() {
   ];
 }
 
-test('builds the release with no dependency cache and its embed from the stamped site', () => {
+test('builds the release with no dependency cache from the stamped source', () => {
   const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
   const setup = steps.find((step) => String(step.uses).startsWith('actions/setup-node@'));
   const stamp = steps.findIndex((step) => step.name === 'Stamp the release version');
-  const embed = steps.findIndex((step) => step.run === 'npm run build-embed');
+  const assemble = steps.findIndex((step) => step.run === 'npm run assemble');
 
   assert.equal(setup.with.cache, undefined);
   assert.ok(stamp > -1, 'the release version is not stamped');
-  assert.ok(stamp < embed && embed < steps.findIndex((step) => step.name === 'Package the site'), 'the embed is built after stamping and before packing');
+  assert.ok(stamp < assemble, 'the site is built before the version is stamped');
 });
 
 test('writes and checks the checksums of the release files before attesting them', () => {

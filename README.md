@@ -89,11 +89,11 @@ To use the skill in every Claude Code project, put `SKILL.md` in `~/.claude/skil
 
 ## Embed Nexus in a page
 
-Every release ships `embed/nexus.js` and `embed/nexus.css`, which draw the whole app inside 1 element of another page. Your page hands Nexus a saved document or the parsed config of a Drupal site, and the diagram never leaves the page:
+Nexus is 2 files, `dist/nexus.js` and `dist/nexus.css`, which draw the whole app inside 1 element of a page. Nexus's own site loads them the same way, and every release ships them. Your page hands Nexus a saved document or the parsed config of a Drupal site, and the diagram never leaves the page:
 
 ```html
 <div id="diagram" style="height: 640px"></div>
-<script src="/nexus/embed/nexus.js"></script>
+<script src="/nexus/dist/nexus.js"></script>
 <script>
   Nexus.mount('diagram', { config: siteConfig, title: 'My site' });
 </script>

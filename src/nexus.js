@@ -1,22 +1,24 @@
 /**
- * Embeds Nexus in a host page.
+ * The entry of `dist/nexus.js`, which defines `Nexus.mount()`.
  *
- * The entry of `nexus.js`, which `npm run build-embed` bundles with every
- * Shoelace component, the vendor scripts and the markup of index.html. It
- * runs only from that bundle, since `nexus:markup` exists only there.
+ * `npm run build` bundles it with every Shoelace component, the vendor
+ * scripts and the markup of `src/app.html`, and it runs only from that
+ * bundle, since `nexus:markup` exists only there. Nexus's own site and any
+ * other page start the app the same way.
  *
- * `Nexus.mount()` draws the app in a shadow root on a container, so the host
- * page's styles and the app's stay apart, links `nexus.css` inside it and
- * opens the document or config it is given. The app keeps its state in
- * modules, so a page holds 1 app.
+ * `Nexus.mount()` draws the app in a shadow root on a container, so the page's
+ * styles and the app's stay apart, links `nexus.css` inside it and opens the
+ * document or config it is given. The app keeps its state in modules, so a
+ * page holds 1 app.
  */
 
 import '../assets/vendor/shoelace/shoelace.js';
 import { setBasePath } from '../assets/vendor/shoelace/utilities/base-path.js';
 import markup from 'nexus:markup';
-import { readMountOptions } from './embed-options.js';
+import { readMountOptions } from './mount-options.js';
 import { mountApp } from './dom.js';
 import { drawLanding } from './landing.js';
+import { linkParams } from './doc-link.js';
 
 // A classic script knows its own URL only while it first runs.
 const SCRIPT_URL = document.currentScript ? document.currentScript.src : '';
@@ -106,9 +108,9 @@ async function start(shadow, settings) {
   shadow.append(app);
 
   setBasePath(new URL('assets/vendor/shoelace', settings.baseUrl).href);
-  mountApp(shadow, app, settings.baseUrl);
-  // A host that hands over a diagram needs no template.
-  drawLanding({ download: !settings.document && !settings.config });
+  mountApp(shadow, app, settings.baseUrl, settings.ownsPage);
+  // A page that opens a diagram of its own needs no template.
+  drawLanding({ download: !settings.document && !settings.config && !(settings.ownsPage && linkParams(window.location.hash)) });
 
   const { openHostConfig, openHostDocument, startApp } = await import('./app.js');
 
@@ -138,7 +140,7 @@ async function start(shadow, settings) {
 
 /**
  * Draws Nexus in `container`, an element or its id, and opens what `options`
- * carries: see `src/embed-options.js`.
+ * carries: see `src/mount-options.js`.
  *
  * Resolves with `openDocument(doc, { title })` and `openConfig(config,
  * { annotations, title })`, which open another diagram later, each throwing

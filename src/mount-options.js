@@ -11,9 +11,13 @@
  * Both resolve against the page, like any URL in it. Their defaults resolve
  * against the URL `nexus.js` loaded from: `nexus.css` beside it and the
  * folder above it, which is the site root of a built Nexus copy.
+ *
+ * `ownsPage` is true when Nexus is the whole page, as on its own site: it
+ * then opens and offers `#doc=` links, sets the page title and takes the keys
+ * pressed with nothing focused.
  */
 
-export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'title', 'theme', 'stylesheet', 'baseUrl'];
+export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage'];
 
 export const THEMES = ['light', 'dark'];
 
@@ -45,7 +49,20 @@ export function readMountOptions(options, urls) {
     stylesheet:
       given.stylesheet === undefined ? new URL('nexus.css', defaultsFrom).href : readUrl(given.stylesheet, urls.pageUrl, 'The stylesheet must be a URL.'),
     baseUrl: folderUrl(given.baseUrl === undefined ? new URL('../', defaultsFrom).href : readUrl(given.baseUrl, urls.pageUrl, 'The base URL must be a URL.')),
+    ownsPage: readFlag(given.ownsPage, 'ownsPage must be true or false.'),
   };
+}
+
+function readFlag(value, message) {
+  if (value === undefined) {
+    return false;
+  }
+
+  if (typeof value !== 'boolean') {
+    throw new Error(message);
+  }
+
+  return value;
 }
 
 // The options set on the object itself and not undefined, so an inherited

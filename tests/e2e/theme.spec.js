@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loadExample, openBeforeAppStarts, openFrom, DARK_MARK, markFills } from './helpers.js';
+import { loadExample, openFrom, DARK_MARK, markFills } from './helpers.js';
 
 test.describe('Theme', { tag: '@runner-1' }, () => {
   test.beforeEach(async ({ page }) => {
@@ -9,21 +9,21 @@ test.describe('Theme', { tag: '@runner-1' }, () => {
   test('toggles a dark theme that persists across reloads', async ({ page }) => {
     await loadExample(page);
 
-    expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(false);
+    expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'))).toBe(false);
     await expect(page.locator('#theme-toggle')).toHaveAttribute('title', 'Switch to dark theme');
     await page.click('#theme-toggle');
-    expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(true);
+    expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'))).toBe(true);
     await expect(page.locator('#theme-toggle')).toHaveAttribute('title', 'Switch to light theme');
     expect(await page.evaluate(() => window.localStorage.getItem('nexusTheme'))).toBe('dark');
 
     await page.reload();
     await loadExample(page);
-    expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(true);
+    expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'))).toBe(true);
     await expect(page.locator('#theme-toggle')).toHaveAttribute('title', 'Switch to light theme');
   });
 
   test('switches the theme from the landing screen and keeps it across reloads', async ({ page }) => {
-    const isDark = () => page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'));
+    const isDark = () => page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'));
 
     await expect(page.locator('#landing-theme')).toBeVisible();
     await expect(page.locator('#landing-theme')).toHaveAttribute('title', 'Switch to dark theme');
@@ -48,7 +48,7 @@ test.describe('Theme', { tag: '@runner-1' }, () => {
   });
 
   for (const [name, stored, scheme, dark] of dataProviderEarlyThemes()) {
-    test(`applies ${name} before the app starts`, async ({ page }) => {
+    test(`starts in ${name}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.addInitScript((value) => {
         if (value) {
@@ -57,17 +57,10 @@ test.describe('Theme', { tag: '@runner-1' }, () => {
           window.localStorage.removeItem('nexusTheme');
         }
       }, stored);
-
-      const start = await openBeforeAppStarts(page);
-
-      await expect(page.locator('.landing__card')).toBeVisible();
-      await expect(page.locator('#landing')).toHaveAttribute('aria-busy', 'true');
-      expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(dark);
-
-      start();
+      await page.goto('/index.html');
 
       await expect(page.locator('#landing-theme')).toHaveAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
-      expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(dark);
+      expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'))).toBe(dark);
     });
   }
 

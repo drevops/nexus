@@ -6,7 +6,7 @@ import { HELP_TARGETS, adjacentPages, findHelpPage, helpTarget, searchManual } f
 import { MANUAL_PAGES, MANUAL_SECTIONS } from '../../src/manual.js';
 import { PANEL_ORDER } from '../../src/store.js';
 
-const INDEX = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'app.html'), 'utf8');
 
 const PAGES = [
   { id: 'start', title: 'Getting started', summary: 'Open a diagram.', text: 'Drop a config folder on the dropzone.' },
@@ -38,7 +38,7 @@ test('gives every panel but Help a help target', () => {
 });
 
 test('gives every dialog with a help button a help target', () => {
-  const dialogs = [...INDEX.matchAll(/<sl-dialog id="([^"]+)"[^>]*>\s*<span slot="label"[^>]*>[^<]*<\/span>\s*(<button class="dialog__help")?/g)];
+  const dialogs = [...MARKUP.matchAll(/<sl-dialog id="([^"]+)"[^>]*>\s*<span slot="label"[^>]*>[^<]*<\/span>\s*(<button class="dialog__help")?/g)];
 
   assert.deepEqual(
     dialogs.filter((match) => match[2]).map((match) => match[1]),
@@ -48,8 +48,8 @@ test('gives every dialog with a help button a help target', () => {
   dialogs.forEach(([, id, button]) => assert.equal(!!helpTarget(id), !!button, id));
 });
 
-test('links every data-help-page in index.html to a page and section that exist', () => {
-  const links = [...INDEX.matchAll(/data-help-page="([^"]+)"(?: data-help-anchor="([^"]+)")?/g)];
+test('links every data-help-page in src/app.html to a page and section that exist', () => {
+  const links = [...MARKUP.matchAll(/data-help-page="([^"]+)"(?: data-help-anchor="([^"]+)")?/g)];
 
   assert.equal(links.length, 2);
 

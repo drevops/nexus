@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOUNT_OPTIONS, THEMES, readMountOptions } from '../../src/embed-options.js';
+import { MOUNT_OPTIONS, THEMES, readMountOptions } from '../../src/mount-options.js';
 
-const URLS = { scriptUrl: 'https://example.com/libraries/nexus/embed/nexus.js', pageUrl: 'https://example.com/admin/reports/nexus' };
+const URLS = { scriptUrl: 'https://example.com/libraries/nexus/dist/nexus.js', pageUrl: 'https://example.com/admin/reports/nexus' };
 
 const DEFAULTS = {
   document: null,
@@ -10,12 +10,13 @@ const DEFAULTS = {
   annotations: null,
   title: null,
   theme: null,
-  stylesheet: 'https://example.com/libraries/nexus/embed/nexus.css',
+  stylesheet: 'https://example.com/libraries/nexus/dist/nexus.css',
   baseUrl: 'https://example.com/libraries/nexus/',
+  ownsPage: false,
 };
 
 test('lists the options and themes it reads', () => {
-  assert.deepEqual(MOUNT_OPTIONS, ['document', 'config', 'annotations', 'title', 'theme', 'stylesheet', 'baseUrl']);
+  assert.deepEqual(MOUNT_OPTIONS, ['document', 'config', 'annotations', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage']);
   assert.deepEqual(THEMES, ['light', 'dark']);
 });
 
@@ -53,6 +54,8 @@ function dataProviderMountOptions() {
     ['a base path without a slash', { baseUrl: '/nexus' }, { baseUrl: 'https://example.com/nexus/' }],
     ['a base path with a query', { baseUrl: '/nexus?v=1' }, { baseUrl: 'https://example.com/nexus/' }],
     ['the site root', { baseUrl: '/' }, { baseUrl: 'https://example.com/' }],
+    ['the whole page', { ownsPage: true }, { ownsPage: true }],
+    ['part of a page', { ownsPage: false }, { ownsPage: false }],
   ];
 }
 
@@ -81,7 +84,7 @@ function dataProviderInvalidOptions() {
     [
       'an unknown option',
       { theme: 'dark', colour: 'red' },
-      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet and baseUrl.',
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet, baseUrl and ownsPage.',
     ],
     ['a document and a config', { document: doc, config: config }, 'Nexus.mount() takes a document or a config, not both.'],
     ['a document that is not an object', { document: '{"entities":[]}' }, 'The document must be an object.'],
@@ -96,6 +99,7 @@ function dataProviderInvalidOptions() {
     ['a stylesheet that is not text', { stylesheet: 1 }, 'The stylesheet must be a URL.'],
     ['a base URL that is not text', { baseUrl: {} }, 'The base URL must be a URL.'],
     ['a base URL that is not a URL', { baseUrl: 'http://[' }, 'The base URL must be a URL.'],
+    ['ownsPage as text', { ownsPage: 'yes' }, 'ownsPage must be true or false.'],
   ];
 }
 

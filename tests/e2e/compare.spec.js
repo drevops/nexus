@@ -126,10 +126,13 @@ function diagramState(page) {
         .sort((a, b) => a.data.id.localeCompare(b.data.id)),
       zoom: cy.zoom(),
       pan: cy.pan(),
-      level: document.querySelector('#detail-levels [aria-pressed="true"]').dataset.level,
-      switches: ['proxy-toggle', 'machine-names'].map((id) => document.getElementById(id).checked),
-      history: [...document.querySelectorAll('#history .history__label')].map((label) => label.textContent),
-      undo: [document.getElementById('undo').disabled, document.getElementById('undo').getAttribute('title')],
+      level: document.getElementById('nexus').shadowRoot.querySelector('#detail-levels [aria-pressed="true"]').dataset.level,
+      switches: ['proxy-toggle', 'machine-names'].map((id) => document.getElementById('nexus').shadowRoot.getElementById(id).checked),
+      history: [...document.getElementById('nexus').shadowRoot.querySelectorAll('#history .history__label')].map((label) => label.textContent),
+      undo: [
+        document.getElementById('nexus').shadowRoot.getElementById('undo').disabled,
+        document.getElementById('nexus').shadowRoot.getElementById('undo').getAttribute('title'),
+      ],
     };
   });
 }

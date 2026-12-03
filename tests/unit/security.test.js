@@ -98,7 +98,7 @@ function dataProviderForbiddenApis() {
 }
 
 test('opens every external link without access to the page', () => {
-  const links = [...INDEX.matchAll(/<[^>]+target="_blank"[^>]*>/g)].map((match) => match[0]);
+  const links = [...readFileSync(join(ROOT, 'src', 'app.html'), 'utf8').matchAll(/<[^>]+target="_blank"[^>]*>/g)].map((match) => match[0]);
 
   assert.ok(links.length > 0);
   links.forEach((link) => assert.match(link, /\brel="[^"]*\bnoopener\b/, link));

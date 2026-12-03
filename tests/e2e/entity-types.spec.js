@@ -33,7 +33,7 @@ test.describe('Entity types', { tag: '@runner-2' }, () => {
         const cy = window.__nexus.cy;
         const entity = cy.nodes('[group="entity"][entityType="taxonomy_term"]').first();
         const proxy = cy.nodes('[group="proxy"][entityType="taxonomy_term"]').first();
-        const caption = document.querySelector('.caption--type[data-node-id="' + entity.id() + '"]');
+        const caption = document.getElementById('nexus').shadowRoot.querySelector('.caption--type[data-node-id="' + entity.id() + '"]');
 
         return {
           entity: entity.style('color'),
@@ -119,7 +119,9 @@ test.describe('Entity types', { tag: '@runner-2' }, () => {
     await page.click('#settings-reset');
 
     await expect.poll(() => page.evaluate(() => window.__nexus.cy.nodes('[group="entity"][entityType="node"]').first().style('shape'))).toBe('round-rectangle');
-    await expect.poll(() => page.evaluate(() => document.querySelector('#settings sl-select[data-symbol="node"]').value)).toBe('rounded');
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('#settings sl-select[data-symbol="node"]').value))
+      .toBe('rounded');
   });
 
   test('round-trips custom types and symbols through a saved document', async ({ page }) => {
@@ -156,9 +158,9 @@ test.describe('Entity types', { tag: '@runner-2' }, () => {
   // the right edge of the settings body.
   function typeRowLayout(page) {
     return page.evaluate(() => {
-      const body = document.querySelector('#settings .settings-body').getBoundingClientRect();
+      const body = document.getElementById('nexus').shadowRoot.querySelector('#settings .settings-body').getBoundingClientRect();
 
-      return [...document.querySelectorAll('#settings .type-row')].map((row) => {
+      return [...document.getElementById('nexus').shadowRoot.querySelectorAll('#settings .type-row')].map((row) => {
         const cells = [...row.children].map((cell) => cell.getBoundingClientRect()).sort((a, b) => a.top - b.top);
         const left = (selector) => (row.querySelector(selector) ? Math.round(row.querySelector(selector).getBoundingClientRect().left) : null);
         let lines = 0;
@@ -271,7 +273,7 @@ test.describe('Entity types', { tag: '@runner-2' }, () => {
   // the select's border, and the height of the colour picker beside it.
   function symbolSelectLayout(page) {
     return page.evaluate(() =>
-      [...document.querySelectorAll('#settings .type-row')].map((row) => {
+      [...document.getElementById('nexus').shadowRoot.querySelectorAll('#settings .type-row')].map((row) => {
         const select = row.querySelector('sl-select');
         const box = select.getBoundingClientRect();
         const caret = select.shadowRoot.querySelector('[part~="expand-icon"]').getBoundingClientRect();

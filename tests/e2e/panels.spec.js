@@ -41,14 +41,20 @@ test.describe('Panels', { tag: '@runner-1' }, () => {
   // toolbar: 'list', 'toolbar', or null while they do not overlap.
   function listOverToolbar(page, selector) {
     return page.evaluate((selectSelector) => {
-      const list = document.querySelector(selectSelector).shadowRoot.querySelector('.select__listbox').getBoundingClientRect();
-      const toolbar = document.querySelector('.toolbar').getBoundingClientRect();
+      const list = document
+        .getElementById('nexus')
+        .shadowRoot.querySelector(selectSelector)
+        .shadowRoot.querySelector('.select__listbox')
+        .getBoundingClientRect();
+      const toolbar = document.getElementById('nexus').shadowRoot.querySelector('.toolbar').getBoundingClientRect();
 
       if (list.height === 0 || list.top >= toolbar.bottom) {
         return null;
       }
 
-      const hit = document.elementFromPoint(list.left + list.width / 2, (Math.max(list.top, toolbar.top) + toolbar.bottom) / 2);
+      const hit = document
+        .getElementById('nexus')
+        .shadowRoot.elementFromPoint(list.left + list.width / 2, (Math.max(list.top, toolbar.top) + toolbar.bottom) / 2);
 
       if (hit.closest(selectSelector)) {
         return 'list';
@@ -284,7 +290,7 @@ test.describe('Panels', { tag: '@runner-1' }, () => {
     const accent = await page.evaluate(() => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--accent)';
-      document.body.append(probe);
+      document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').append(probe);
       const color = getComputedStyle(probe).color;
       probe.remove();
 
@@ -480,7 +486,9 @@ test.describe('Panels', { tag: '@runner-1' }, () => {
   test('draws the canvas tooltip over a panel nobody has raised', async ({ page }) => {
     await loadExample(page);
 
-    const [tooltip, legend] = await page.evaluate(() => ['tooltip', 'legend'].map((id) => Number(getComputedStyle(document.getElementById(id)).zIndex)));
+    const [tooltip, legend] = await page.evaluate(() =>
+      ['tooltip', 'legend'].map((id) => Number(getComputedStyle(document.getElementById('nexus').shadowRoot.getElementById(id)).zIndex)),
+    );
 
     expect(tooltip).toBeGreaterThan(legend);
   });
@@ -495,8 +503,8 @@ test.describe('Panels', { tag: '@runner-1' }, () => {
     await page.click('#table-toggle');
 
     const cell = await page.evaluate(() => {
-      const body = document.querySelector('#table .panel__body').getBoundingClientRect();
-      const cells = [...document.querySelectorAll('#field-table [data-edit-cell$="|type"]')].filter((element) => {
+      const body = document.getElementById('nexus').shadowRoot.querySelector('#table .panel__body').getBoundingClientRect();
+      const cells = [...document.getElementById('nexus').shadowRoot.querySelectorAll('#field-table [data-edit-cell$="|type"]')].filter((element) => {
         const box = element.getBoundingClientRect();
 
         return box.top >= body.top && box.bottom <= body.bottom;

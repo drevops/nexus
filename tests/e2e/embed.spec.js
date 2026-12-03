@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { configMin } from '../fixtures/config-min.js';
-import { activeLevel, entityCount, exploreFrom, pagePosition, waitForGraph } from './helpers.js';
+import { activeLevel, entityCount, exploreFrom, openFrom, pagePosition, waitForGraph } from './helpers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UMAMI = JSON.parse(readFileSync(join(ROOT, 'templates', 'umami.nexus.json'), 'utf8'));
@@ -229,11 +229,11 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     await mount(page, { document: UMAMI });
     await waitForGraph(page);
 
-    expect(requests).toEqual(['/.artifacts/e2e-embed/nexus.css']);
+    expect(requests).toEqual(['/dist/nexus.css']);
   });
 
-  test('loads the templates, the skill and the manual images from the base URL', async ({ page }) => {
-    expect(await mount(page, { baseUrl: '/' })).toBeNull();
+  test('loads the templates, the skill and the manual images from the folder above nexus.js by default', async ({ page }) => {
+    expect(await mount(page, {})).toBeNull();
 
     await expect(page.locator('#landing')).toBeVisible();
     await expect(page.locator('.template-row[data-download="done"]').first()).toBeVisible();
@@ -244,12 +244,20 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(await page.locator('.help__content img').first().getAttribute('src')).toMatch(/^http:\/\/[^/]+\/docs\/assets\/[\w-]+\.png$/);
   });
 
-  test('resolves the base URL to the folder above nexus.js by default', async ({ page }) => {
-    await mount(page, { document: UMAMI });
-    await waitForGraph(page);
-    await page.locator('#help-toggle').click();
+  test('loads the templates and the manual images from the base URL it is given', async ({ page }) => {
+    const requests = [];
 
-    expect(await page.locator('.help__content img').first().getAttribute('src')).toMatch(/^http:\/\/[^/]+\/\.artifacts\/docs\/assets\/[\w-]+\.png$/);
+    page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+    expect(await mount(page, { document: UMAMI, baseUrl: '/elsewhere/' })).toBeNull();
+    await waitForGraph(page);
+
+    await page.locator('#help-toggle').click();
+    expect(await page.locator('.help__content img').first().getAttribute('src')).toMatch(/^http:\/\/[^/]+\/elsewhere\/docs\/assets\/[\w-]+\.png$/);
+
+    // The landing downloads the templates when it opens.
+    await openFrom(page, 'import');
+    await expect(page.locator('.template-row[data-download="failed"]').first()).toBeVisible();
+    expect(requests.some((path) => path.startsWith('/elsewhere/templates/'))).toBe(true);
   });
 
   test('finds the node under the pointer inside the shadow root', async ({ page }) => {
@@ -337,7 +345,7 @@ function dataProviderBadMounts() {
       'an unknown option',
       'diagram',
       { colour: 'red' },
-      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet and baseUrl.',
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet, baseUrl and ownsPage.',
     ],
     ['a document and a config', 'diagram', { document: {}, config: {} }, 'Nexus.mount() takes a document or a config, not both.'],
     ['an unknown theme', 'diagram', { theme: 'blue' }, 'The theme must be light or dark.'],

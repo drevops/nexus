@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hasIcon, icon } from '../../src/icons.js';
 
-const INDEX = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'app.html'), 'utf8');
 
 test('knows which icons it can draw', async (t) => {
   for (const [name, iconName, expected] of dataProviderHasIcon()) {
@@ -32,7 +32,7 @@ test('draws the shapes of every template icon', () => {
 });
 
 test('draws every icon the page names', () => {
-  const names = [...INDEX.matchAll(/data-icon="([^"]+)"/g)].map((match) => match[1]);
+  const names = [...MARKUP.matchAll(/data-icon="([^"]+)"/g)].map((match) => match[1]);
 
   assert.ok(names.includes('sparkles'));
   assert.deepEqual(

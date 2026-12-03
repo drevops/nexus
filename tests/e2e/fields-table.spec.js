@@ -210,7 +210,7 @@ test.describe('Fields table', { tag: '@runner-2' }, () => {
     expect(await textContrast(badge)).toBeGreaterThanOrEqual(4.5);
 
     await page.click('#theme-toggle');
-    expect(await page.evaluate(() => document.documentElement.classList.contains('sl-theme-dark'))).toBe(true);
+    expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('.nexus-app').classList.contains('sl-theme-dark'))).toBe(true);
     expect(await textContrast(badge)).toBeGreaterThanOrEqual(4.5);
   });
 

@@ -24,24 +24,6 @@ export async function waitForGraph(page) {
   await page.waitForFunction(() => window.__nexus && window.__nexus.cy.nodes('[group="entity"]').length > 0);
 }
 
-// Opens the page with Cytoscape held back, so src/main.js, which runs after
-// it, waits until the returned function is called. Routing turns off the
-// HTTP cache, so the held script is always requested.
-export async function openBeforeAppStarts(page) {
-  let start;
-  const held = new Promise((resolve) => {
-    start = resolve;
-  });
-
-  await page.route('**/assets/vendor/cytoscape.min.js', async (route) => {
-    await held;
-    await route.continue();
-  });
-  await page.goto('/index.html', { waitUntil: 'commit' });
-
-  return start;
-}
-
 // Opens the Settings dialog on a tab. The dialog's content mounts on its
 // sl-show, so the tab is waited for before it is clicked.
 export async function openSettings(page, tab) {
@@ -226,7 +208,7 @@ export async function exploreFrom(page, id) {
 export function captionsOf(page, id) {
   return page.evaluate(
     (nodeId) =>
-      [...document.querySelectorAll('#captions .caption')]
+      [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption')]
         .filter((div) => div.dataset.nodeId === nodeId)
         .map((div) => ({ text: div.textContent, shown: div.style.display === 'block' })),
     id,
@@ -252,7 +234,7 @@ export function boxesOverlap(a, b) {
 // where all the matched elements overlap, or null when another element is.
 export function topmostOf(page, selectors) {
   return page.evaluate((list) => {
-    const boxes = list.map((selector) => document.querySelector(selector).getBoundingClientRect());
+    const boxes = list.map((selector) => document.getElementById('nexus').shadowRoot.querySelector(selector).getBoundingClientRect());
     const left = Math.max(...boxes.map((box) => box.left));
     const right = Math.min(...boxes.map((box) => box.right));
     const top = Math.max(...boxes.map((box) => box.top));
@@ -262,7 +244,7 @@ export function topmostOf(page, selectors) {
       throw new Error(list.join(' and ') + ' do not overlap');
     }
 
-    const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+    const hit = document.getElementById('nexus').shadowRoot.elementFromPoint((left + right) / 2, (top + bottom) / 2);
 
     return list.find((selector) => hit.closest(selector)) || null;
   }, selectors);

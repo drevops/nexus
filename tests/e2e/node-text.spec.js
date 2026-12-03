@@ -36,7 +36,9 @@ test.describe('Node text', { tag: '@runner-2' }, () => {
             window.__nexus.cy.zoom(z);
             requestAnimationFrame(() =>
               requestAnimationFrame(() => {
-                const cap = [...document.querySelectorAll('#captions .caption--type')].find((c) => c.style.display === 'block');
+                const cap = [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption--type')].find(
+                  (c) => c.style.display === 'block',
+                );
                 resolve(cap ? parseFloat(cap.style.fontSize) : 0);
               }),
             );
@@ -102,7 +104,9 @@ test.describe('Node text', { tag: '@runner-2' }, () => {
     expect(await page.evaluate(() => window.__nexus.cy.getElementById('node.event').empty())).toBe(true);
     const orphans = await page.evaluate(() => {
       const cy = window.__nexus.cy;
-      return [...document.querySelectorAll('#captions .caption')].filter((div) => cy.getElementById(div.dataset.nodeId).empty()).length;
+      return [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption')].filter((div) =>
+        cy.getElementById(div.dataset.nodeId).empty(),
+      ).length;
     });
     expect(orphans).toBe(0);
   });
@@ -143,7 +147,7 @@ test.describe('Node text', { tag: '@runner-2' }, () => {
         const box = div.getBoundingClientRect();
         return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
       };
-      const captions = [...document.querySelectorAll('#captions .caption')].filter((div) => div.style.display === 'block');
+      const captions = [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption')].filter((div) => div.style.display === 'block');
 
       return cy.nodes(':visible').map((node) => {
         const position = node.renderedPosition();
@@ -284,7 +288,7 @@ test.describe('Node text', { tag: '@runner-2' }, () => {
     const outside = await page.evaluate(() => {
       const cy = window.__nexus.cy;
       const origin = cy.container().getBoundingClientRect();
-      const captions = [...document.querySelectorAll('#captions .caption--type')];
+      const captions = [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption--type')];
       const vocabularies = cy.nodes('[group="entity"][entityType="taxonomy_term"]');
 
       return vocabularies
@@ -327,7 +331,7 @@ test.describe('Node text', { tag: '@runner-2' }, () => {
       const origin = cy.container().getBoundingClientRect();
       const position = node.renderedPosition();
       const label = node.renderedBoundingBox({ includeNodes: false, includeEdges: false, includeOverlays: false });
-      const caption = document.querySelector(`#captions .caption--type[data-node-id="${nodeId}"]`).getBoundingClientRect();
+      const caption = document.getElementById('nexus').shadowRoot.querySelector(`#captions .caption--type[data-node-id="${nodeId}"]`).getBoundingClientRect();
 
       return {
         labelX: (label.x1 + label.x2 - 2 * position.x) / 2 / ((node.width() / 2 + node.padding()) * zoom),

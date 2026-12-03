@@ -70,7 +70,10 @@ test.describe('CSV import', { tag: '@runner-1' }, () => {
     await page.evaluate((text) => {
       const transfer = new DataTransfer();
       transfer.items.add(new File([text], 'dropped.csv', { type: 'text/csv' }));
-      document.getElementById('dropzone').dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+      document
+        .getElementById('nexus')
+        .shadowRoot.getElementById('dropzone')
+        .dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
     }, SHOP_CSV);
 
     await waitForGraph(page);

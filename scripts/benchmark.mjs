@@ -7,6 +7,7 @@
  *
  * The base is exported with 'git archive' into .artifacts/tmp/benchmark/ and
  * both copies open the working tree's diagrams, so only the code differs.
+ * Each copy is built first, unless it predates the build.
  * Each run measures the base and the head in turn. Writes benchmark.json and
  * benchmark.md to the output folder and prints the report. Exits with 1 when
  * a scenario regressed, no load or interaction could be compared with the
@@ -14,11 +15,12 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { documentLink, encodeDocument } from '../src/doc-link.js';
 import { createStaticServer } from '../tests/static-server.mjs';
+import { BUILD_DIR, build } from './lib/build.mjs';
 import { BENCHMARK_DIAGRAMS, INTERACTIONS, benchmarkDocument, measureDiagram } from './lib/benchmark-page.mjs';
 import {
   addSample,
@@ -130,6 +132,13 @@ async function measureSides(browser, sides, options) {
   }
 }
 
+// A copy from before the app had a build runs from its source as it is.
+async function buildCopy(root) {
+  if (existsSync(join(root, 'src', 'nexus.js'))) {
+    await build({ root: root, outdir: join(root, BUILD_DIR) });
+  }
+}
+
 async function benchmark(options) {
   const roots = { head: ROOT };
   const commits = { head: headCommit(), base: null };
@@ -139,6 +148,10 @@ async function benchmark(options) {
 
     roots.base = await exportCommit(sha);
     commits.base = sha.slice(0, 7);
+  }
+
+  for (const root of Object.values(roots)) {
+    await buildCopy(root);
   }
 
   const sides = {};

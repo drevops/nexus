@@ -274,7 +274,7 @@ test.describe('Hover highlight', { tag: '@runner-2' }, () => {
     expect(await noHighlight(page)).toBe(0);
 
     await page.click('#settings-reset');
-    await expect.poll(() => page.evaluate(() => document.getElementById('hover-toggle').checked)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.getElementById('nexus').shadowRoot.getElementById('hover-toggle').checked)).toBe(true);
     await hoverNode(page, 'node.a');
     await page.waitForFunction(() => window.__nexus.cy.elements('.hover-lit').length > 0);
   });

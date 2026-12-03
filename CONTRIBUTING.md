@@ -4,12 +4,12 @@ Thank you for considering a contribution to Nexus. This guide covers setting up 
 
 ## Local setup
 
-Nexus has no build step: it's static ES modules in `src/` plus vendored libraries under `assets/vendor/`. Install Node.js 22.13.0 or later with npm 11.10.0 or later. Older npm releases ignore the 7-day `min-release-age` that `.npmrc` sets for new package versions. Browsers won't load ES modules over `file://`, so run the bundled dev server and open http://127.0.0.1:8000:
+Nexus is ES modules in `src/` plus vendored libraries under `assets/vendor/`, which `npm run build` bundles into `dist/nexus.js` and `dist/nexus.css` for `index.html` to load. Install Node.js 22.13.0 or later with npm 11.10.0 or later. Older npm releases ignore the 7-day `min-release-age` that `.npmrc` sets for new package versions. To build the app and serve it at http://127.0.0.1:8000, run:
 
     npm install
     npm start
 
-Set `PORT` to serve on another port, for example `PORT=8001 npm start`.
+Set `PORT` to serve on another port, for example `PORT=8001 npm start`. After you change a file in `src/`, run `npm run build` and reload the page.
 
 To try the latest code merged into `main` without a local setup, open the [development version](https://drevops-nexus.netlify.app) (see [Previews on Netlify](#previews-on-netlify)).
 
@@ -82,11 +82,11 @@ The app's own code lives in `src/`. The third-party builds it loads live in `ass
 - `skills/create-nexus-diagram/SKILL.md` - the skill an AI agent follows to write a diagram from another source.
 - `vendor.json` - the npm package, version and SHA-256 digest of each library in `assets/vendor/`, with `scripts/check-vendor.mjs` checking the files against npm.
 
-`index.html` sets a Content Security Policy that lists a `sha256-` hash for each inline `<script>`. After you change an inline script, `npm run test-unit` fails and prints the hash to put in the policy.
+`index.html` sets a Content Security Policy that lists a `sha256-` hash for its inline `Nexus.mount()` call. After you change that call, `npm run test-unit` fails and prints the hash to put in the policy.
 
 The repository's `.npmrc` sets `ignore-scripts=true`, so `npm install` runs no dependency's install script.
 
-Each built-in entity type, annotation kind, save format and name conversion is defined once: the entity types in `src/entity-types.js`, the annotation kinds in `src/annotations.js`, the save formats in `src/save-formats.js` and the conversions in `src/names.js`. Import them from there rather than copying them into another module, so the copies can't drift apart. Adding an entity type also means adding its button to the edit palette in `index.html`, and `npm run test-unit` fails until you do. In the same way, a new key that `src/annotations.js` reads fails the unit tests until the README's [Annotation overlay](README.md#annotation-overlay) table documents it.
+Each built-in entity type, annotation kind, save format and name conversion is defined once: the entity types in `src/entity-types.js`, the annotation kinds in `src/annotations.js`, the save formats in `src/save-formats.js` and the conversions in `src/names.js`. Import them from there rather than copying them into another module, so the copies can't drift apart. Adding an entity type also means adding its button to the edit palette in `src/app.html`, and `npm run test-unit` fails until you do. In the same way, a new key that `src/annotations.js` reads fails the unit tests until the README's [Annotation overlay](README.md#annotation-overlay) table documents it.
 
 The buttons in the toolbar, the edit palette, the status bar and the landing screen have keyboard shortcuts, each named in its button's `data-shortcut` attribute in the syntax the `src/shortcuts.js` docblock describes. Give a new button a shortcut too, along with an `id`, which the F1 view labels it by. `npm run test-unit` fails while a shortcut doesn't parse, a control with a shortcut has no `id`, or 2 controls on the same screen share a key.
 

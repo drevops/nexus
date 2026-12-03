@@ -54,7 +54,7 @@ import { HOVER_DELAY, hoverNeighbourhood, readHoverSettings } from './hover-high
 import { EXPLORE_DEFAULTS, exploreEntities, readExplore } from './explore.js';
 import { SYMBOLS, customTypeList, isHexColor, isSymbol, isTypeName, symbolSvg, typeColors, typeSymbols } from './type-styles.js';
 import { blendColors, textOn } from './text-contrast.js';
-import { $, queryAll, themeElement } from './dom.js';
+import { $, appElement, queryAll } from './dom.js';
 
 const FALLBACK_COLOR = '#eceff3';
 const FALLBACK_SYMBOL = 'rounded';
@@ -477,7 +477,7 @@ function buildElements(model) {
 }
 
 function themeColors() {
-  const dark = themeElement().classList.contains('sl-theme-dark');
+  const dark = appElement().classList.contains('sl-theme-dark');
   if (dark) {
     return {
       text: '#e4e7ec',

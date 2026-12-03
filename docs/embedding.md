@@ -4,11 +4,11 @@ Nexus also ships as 2 files, `nexus.js` and `nexus.css`, that draw the whole app
 
 ## Add Nexus to a page
 
-Every release archive holds the 2 files in its `embed/` folder, and `npm run assemble` builds them into `_site/embed/`. `nexus.js` loads `nexus.css` from the same folder, so keep the 2 files together.
+Every release archive holds the 2 files in its `dist/` folder, and `npm run build` builds them. Nexus's own site loads them the same way. `nexus.js` loads `nexus.css` from the same folder, so keep the 2 files together.
 
 To draw a saved diagram on your page:
 
-1. Copy the files of a Nexus release to your server, such as into `/nexus/`. `embed/nexus.js` and `embed/nexus.css` are enough to draw a diagram. The rest of the release serves the templates, the **Create with AI** skill and the images of the manual.
+1. Copy the files of a Nexus release to your server, such as into `/nexus/`. `dist/nexus.js` and `dist/nexus.css` are enough to draw a diagram. The rest of the release serves the templates, the **Create with AI** skill and the images of the manual.
 2. Add an element for Nexus with the height the app takes:
 
    ```html
@@ -18,7 +18,7 @@ To draw a saved diagram on your page:
 3. Load `nexus.js` and call `Nexus.mount()` with the element's id and the diagram:
 
    ```html
-   <script src="/nexus/embed/nexus.js"></script>
+   <script src="/nexus/dist/nexus.js"></script>
    <script>
      fetch('/diagrams/site.nexus.json')
        .then((response) => response.json())
@@ -55,6 +55,7 @@ Without `document` or `config`, Nexus opens on its landing screen.
 | `theme` | `light` or `dark` | The theme saved in the browser, or the system theme |
 | `stylesheet` | The address of `nexus.css` | `nexus.css` in the folder of `nexus.js` |
 | `baseUrl` | The address of the folder that holds `templates/`, `skills/` and `docs/assets/` | The parent of the folder that holds `nexus.js` |
+| `ownsPage` | `true` when Nexus is the whole page, as on Nexus's own site | `false` |
 
 `document` and `config` can't be passed together, and `annotations` applies to `config` only. A relative `stylesheet` or `baseUrl` resolves against your page.
 
@@ -91,6 +92,8 @@ Nexus draws inside a shadow root on your element, so your page's styles and Nexu
 - Puts its light or dark theme on the app only.
 - Takes a key only when it's pressed in a control of Nexus, or when nothing has focus and your last click was in Nexus. A pinch over your page zooms your page.
 - Requests `nexus.css` and nothing else when you pass a diagram. The templates, the skill and the images of the manual load from `baseUrl` when someone opens them.
+
+With `ownsPage: true`, Nexus treats the page as its own, as on its own site. It opens the `#doc=` link in the address, sets the page title and offers **Copy link**. It also takes keys pressed with nothing focused before the first click.
 
 Plan for these limits:
 

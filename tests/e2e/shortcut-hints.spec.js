@@ -41,7 +41,9 @@ test.describe('Shortcut hints', { tag: '@runner-2' }, () => {
   // regions.
   function availableShortcuts(page) {
     return page.evaluate(() => {
-      const available = [...document.querySelectorAll('[data-shortcut]')].filter((el) => el.getClientRects().length > 0 && !el.closest('[inert]'));
+      const available = [...document.getElementById('nexus').shadowRoot.querySelectorAll('[data-shortcut]')].filter(
+        (el) => el.getClientRects().length > 0 && !el.closest('[inert]'),
+      );
 
       return available.map((el) => el.id);
     });
@@ -51,7 +53,7 @@ test.describe('Shortcut hints', { tag: '@runner-2' }, () => {
   function hintLayout(page) {
     return page.locator('#shortcut-hints .shortcut-hint').evaluateAll((badges) =>
       badges.map((badge) => {
-        const control = document.getElementById(badge.dataset.for);
+        const control = document.getElementById('nexus').shadowRoot.getElementById(badge.dataset.for);
 
         return { id: badge.dataset.for, badge: badge.getBoundingClientRect().toJSON(), control: control.getBoundingClientRect().toJSON() };
       }),

@@ -170,7 +170,7 @@ test.describe('Bulk fields', { tag: '@runner-2' }, () => {
   test('closes the bulk fields form when an undo removes its entity', async ({ page }) => {
     await openBulkFields(page);
 
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
     await page.click('#undo');
 
     expect(await hasNode(page, 'node.article')).toBe(false);

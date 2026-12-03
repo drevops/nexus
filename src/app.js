@@ -1,5 +1,5 @@
 /**
- * Nexus web app entry point.
+ * The Nexus app.
  *
  * Loads a Drupal config folder entirely in the browser (nothing is uploaded),
  * parses it, and renders the content-model diagram. Also handles the bundled
@@ -7,9 +7,9 @@
  * comparisons the Open menu starts and the loading overlay, and starts a
  * history for each diagram it draws.
  *
- * startApp() wires it to the markup. `src/main.js` starts it on the
- * standalone page and `src/embed.js` on a host page, which then opens its
- * diagram through openHostDocument() or openHostConfig().
+ * `Nexus.mount()` in `src/nexus.js` calls startApp() once the markup is in
+ * place, then opens the page's diagram through openHostDocument() or
+ * openHostConfig().
  */
 
 import { isModelConfig, parseConfig } from './parser.js';
@@ -37,7 +37,7 @@ import { DEFAULT_TITLE } from './model.js';
 import { exportLayout, importLayout, getController } from './store.js';
 import { templateTitle } from './templates.js';
 import { downloadTemplates, forgetTemplate, rowTemplate, templateText } from './template-list.js';
-import { $, appElement, fromApp, isEmbedded, query, queryAll, themeElement } from './dom.js';
+import { $, appElement, fromApp, ownsPage, query, queryAll } from './dom.js';
 
 const THEME_TOGGLES = '[data-theme-toggle]';
 
@@ -133,9 +133,9 @@ function pageTitle(title) {
   return (title || 'Untitled') + ' - Nexus';
 }
 
-// The page title belongs to the host page when the app is embedded.
+// The page title belongs to the app only when the app is the whole page.
 function setPageTitle(title) {
-  if (!isEmbedded()) {
+  if (ownsPage()) {
     document.title = pageTitle(title);
   }
 }
@@ -414,9 +414,9 @@ function saveMenuItem(entry) {
 function wireOpenAndSave() {
   $('save-divider').before(...SAVE_MENU.map(saveMenuItem));
 
-  // A link reopens the diagram on the page that made it, and a host page
-  // reads no link.
-  if (isEmbedded()) {
+  // A link reopens the diagram on the page that made it, and only a page the
+  // app owns reads links.
+  if (!ownsPage()) {
     const caret = $('save-choose');
 
     $('save-divider').remove();
@@ -606,10 +606,10 @@ function wireDocument() {
 }
 
 function applyTheme(dark) {
-  themeElement().classList.toggle('sl-theme-dark', dark);
+  appElement().classList.toggle('sl-theme-dark', dark);
   // Shoelace's dark theme also styles :host, so in a shadow root the light
   // theme needs its own class to win.
-  themeElement().classList.toggle('sl-theme-light', !dark);
+  appElement().classList.toggle('sl-theme-light', !dark);
 
   for (const btn of queryAll(THEME_TOGGLES)) {
     btn.innerHTML = icon(dark ? 'sun' : 'moon');
@@ -637,13 +637,15 @@ function toggleTheme() {
 }
 
 function isDark() {
-  return themeElement().classList.contains('sl-theme-dark');
+  return appElement().classList.contains('sl-theme-dark');
 }
 
-// The stored theme, or the system's. The inline script in index.html picks
-// the same before the first paint, and as an inline script it can't import
-// this.
-function preferredDark() {
+// The page's choice, or else the stored theme, or else the system's.
+function startingDark(theme) {
+  if (theme) {
+    return theme === 'dark';
+  }
+
   try {
     const saved = window.localStorage.getItem('nexusTheme');
 
@@ -651,16 +653,6 @@ function preferredDark() {
   } catch {
     return false;
   }
-}
-
-// The theme the app starts in: the host's choice, or the preferred theme of
-// an embedded app. Standalone, the inline script has already picked it.
-function startingDark(theme) {
-  if (theme) {
-    return theme === 'dark';
-  }
-
-  return isEmbedded() ? preferredDark() : isDark();
 }
 
 function initTheme(theme) {
@@ -762,9 +754,9 @@ function enableLanding() {
 /**
  * Wires the app to its markup and enables the landing screen.
  *
- * `theme` is 'light' or 'dark', or null for the theme already picked. The
- * standalone app then opens the link in the address, and follows it; an
- * embedded app leaves the host's address alone.
+ * `theme` is 'light' or 'dark', or null for the stored or system theme. An
+ * app that owns the page then opens the link in the address and follows it;
+ * any other app leaves the page's address alone.
  */
 export function startApp({ theme = null } = {}) {
   wireLanding();
@@ -787,7 +779,7 @@ export function startApp({ theme = null } = {}) {
   initLinkDialog();
   enableLanding();
 
-  if (!isEmbedded()) {
+  if (ownsPage()) {
     openLink();
     window.addEventListener('hashchange', openLink);
   }

@@ -7,7 +7,7 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
   // drawn in.
   function noteBadges(page) {
     return page.evaluate(() =>
-      [...document.querySelectorAll('#notes .note-badge')]
+      [...document.getElementById('nexus').shadowRoot.querySelectorAll('#notes .note-badge')]
         .map((badge) => ({ nodeId: badge.dataset.nodeId || '', shown: badge.style.display === 'flex' }))
         .sort((a, b) => a.nodeId.localeCompare(b.nodeId)),
     );
@@ -36,7 +36,10 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
       const node = cy.getElementById(nodeId);
       const origin = cy.container().getBoundingClientRect();
       const box = node.renderedBoundingBox({ includeLabels: false, includeOverlays: false });
-      const body = document.querySelector('#note-bodies .note-body[data-node-id="' + nodeId + '"]').getBoundingClientRect();
+      const body = document
+        .getElementById('nexus')
+        .shadowRoot.querySelector('#note-bodies .note-body[data-node-id="' + nodeId + '"]')
+        .getBoundingClientRect();
 
       return {
         node: { left: origin.left + box.x1, top: origin.top + box.y1, right: origin.left + box.x2, bottom: origin.top + box.y2 },
@@ -107,7 +110,7 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
 
     const order = await page.evaluate(() => {
       const cy = window.__nexus.cy;
-      const layer = (id) => Number(getComputedStyle(document.getElementById(id)).zIndex);
+      const layer = (id) => Number(getComputedStyle(document.getElementById('nexus').shadowRoot.getElementById(id)).zIndex);
 
       return {
         note: cy.nodes('[kind="note"]').style('z-index'),
@@ -201,7 +204,7 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
       const cy = window.__nexus.cy;
       const entity = cy.getElementById('node.story_with_a_long_machine_name');
       const origin = cy.container().getBoundingClientRect();
-      const badge = document.querySelector('#notes .note-badge').getBoundingClientRect();
+      const badge = document.getElementById('nexus').shadowRoot.querySelector('#notes .note-badge').getBoundingClientRect();
       const corner = {
         x: origin.left + entity.renderedPosition('x') + entity.renderedOuterWidth() / 2,
         y: origin.top + entity.renderedPosition('y') - entity.renderedOuterHeight() / 2,
@@ -228,8 +231,8 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
     await expect(page.locator('#notes .note-badge')).toHaveCount(1);
 
     const reveal = await page.evaluate(() => {
-      document.querySelector('#notes .note-badge').dispatchEvent(new Event('mouseenter'));
-      const tt = document.getElementById('tooltip');
+      document.getElementById('nexus').shadowRoot.querySelector('#notes .note-badge').dispatchEvent(new Event('mouseenter'));
+      const tt = document.getElementById('nexus').shadowRoot.getElementById('tooltip');
       return { hidden: tt.hidden, text: tt.textContent };
     });
     expect(reveal.hidden).toBe(false);
@@ -279,8 +282,8 @@ test.describe('Notes', { tag: '@runner-1' }, () => {
       { nodeId: 'node.article', shown: true },
     ]);
     const reveal = await page.evaluate(() => {
-      document.querySelector('#notes .note-badge[data-node-id="node.article"]').dispatchEvent(new Event('mouseenter'));
-      return document.getElementById('tooltip').textContent;
+      document.getElementById('nexus').shadowRoot.querySelector('#notes .note-badge[data-node-id="node.article"]').dispatchEvent(new Event('mouseenter'));
+      return document.getElementById('nexus').shadowRoot.getElementById('tooltip').textContent;
     });
     expect(reveal).toBe('Entity note');
   });

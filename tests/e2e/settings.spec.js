@@ -14,8 +14,10 @@ test.describe('Settings', { tag: '@runner-2' }, () => {
   // The id of the selected tab and the name of the shown tab panel.
   function shownTab(page) {
     return page.evaluate(() => ({
-      tab: document.querySelector('#settings sl-tab[aria-selected="true"]').dataset.settingsTab,
-      panels: [...document.querySelectorAll('#settings sl-tab-panel')].filter((panel) => panel.getBoundingClientRect().height > 0).map((panel) => panel.name),
+      tab: document.getElementById('nexus').shadowRoot.querySelector('#settings sl-tab[aria-selected="true"]').dataset.settingsTab,
+      panels: [...document.getElementById('nexus').shadowRoot.querySelectorAll('#settings sl-tab-panel')]
+        .filter((panel) => panel.getBoundingClientRect().height > 0)
+        .map((panel) => panel.name),
     }));
   }
 
@@ -35,9 +37,12 @@ test.describe('Settings', { tag: '@runner-2' }, () => {
 
       // The dialog's overlay takes the pointer from the canvas.
       const centre = await page.locator('#cy').boundingBox();
-      expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#cy'), { x: centre.x + 10, y: centre.y + centre.height / 2 })).toBe(
-        false,
-      );
+      expect(
+        await page.evaluate(({ x, y }) => !!document.getElementById('nexus').shadowRoot.elementFromPoint(x, y).closest('#cy'), {
+          x: centre.x + 10,
+          y: centre.y + centre.height / 2,
+        }),
+      ).toBe(false);
     });
   }
 
@@ -214,7 +219,9 @@ test.describe('Settings', { tag: '@runner-2' }, () => {
 
     await page.click('#settings [data-reset-tab="types"]');
 
-    await expect.poll(() => page.evaluate(() => document.querySelector('#settings sl-select[data-symbol="node"]').value)).toBe('rounded');
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('nexus').shadowRoot.querySelector('#settings sl-select[data-symbol="node"]').value))
+      .toBe('rounded');
     await expect(page.locator('#settings [data-type-row="widget"]')).toHaveCount(1);
   });
 

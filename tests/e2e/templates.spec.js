@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { entityCount, openBeforeAppStarts, waitForGraph } from './helpers.js';
+import { entityCount, waitForGraph } from './helpers.js';
 import { formatCount } from '../../src/entity-types.js';
 import { TEMPLATES, summaryCounts, templateTitle } from '../../src/templates.js';
 
@@ -55,26 +55,6 @@ test.describe('Templates', { tag: '@runner-2' }, () => {
 
     await waitForGraph(page);
     await expect(page.locator('#loader')).toBeHidden();
-  });
-
-  test('draws the template rows and downloads their diagrams before the app starts', async ({ page }) => {
-    const start = await openBeforeAppStarts(page);
-    const rows = page.locator('.template-row');
-
-    await expect(rows).toHaveCount(TEMPLATES.length);
-
-    for (const template of TEMPLATES) {
-      await expect(page.locator('#template-' + template.id)).toHaveAttribute('data-download', 'done');
-    }
-
-    // A downloaded row opens nothing until the app starts, so its bar stays.
-    await expect.poll(() => progressOpacity(page, 'civictheme')).toBe(1);
-    expect(await page.locator('#template-civictheme').evaluate((element) => element.style.getPropertyValue('--progress'))).toBe('1');
-
-    start();
-
-    await expect(page.locator('#landing')).not.toHaveAttribute('aria-busy');
-    await expect.poll(() => progressOpacity(page, 'civictheme')).toBe(0);
   });
 
   test('shows the download of a template diagram as a bar along its row', async ({ page }) => {
