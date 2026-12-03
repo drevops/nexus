@@ -158,6 +158,10 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
 
     const level = await activeLevel(page).getAttribute('data-level');
 
+    // Nothing has focus and no press has landed in the app yet.
+    await page.keyboard.press('f');
+    await expect(activeLevel(page)).toHaveAttribute('data-level', level);
+
     await page.locator('#host-input').click();
     await page.keyboard.press('f');
     await page.keyboard.press('Control+Equal');
@@ -174,6 +178,7 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     await expect(activeLevel(page)).not.toHaveAttribute('data-level', level);
     await expect(page.locator('#host-input')).toHaveValue('f');
     expect(await page.evaluate(() => window.keysTaken)).toEqual([
+      ['f', false],
       ['f', false],
       ['=', false],
       ['f', true],
@@ -259,6 +264,29 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
       await waitForGraph(page);
     });
   }
+
+  test('rejects an element that cannot hold a shadow root and mounts on another', async ({ page }) => {
+    expect(await page.evaluate(() => window.Nexus.mount('host-input', {}).then(null, (error) => error.message))).toContain('attachShadow');
+
+    expect(await mount(page, { document: UMAMI })).toBeNull();
+    await waitForGraph(page);
+  });
+
+  test('mounts again on the same element after the stylesheet fails to load', async ({ page }) => {
+    const message = await mount(page, { document: UMAMI, stylesheet: '/missing/nexus.css' });
+
+    expect(message).toMatch(/^The stylesheet http:\/\/[^/]+\/missing\/nexus\.css could not be loaded\.$/);
+    expect(await page.evaluate(() => document.getElementById('diagram').shadowRoot.childElementCount)).toBe(0);
+
+    expect(await mount(page, { document: UMAMI })).toBeNull();
+    await waitForGraph(page);
+  });
+
+  test('stays on the landing screen when the config holds no bundle', async ({ page }) => {
+    expect(await mount(page, { config: {}, baseUrl: '/' })).toBe('No content types, vocabularies, media, paragraphs or blocks were found.');
+    await expect(page.locator('#landing')).toBeVisible();
+    expect(await mount(page, { document: UMAMI })).toBe('Nexus is already mounted on this page.');
+  });
 
   test('rejects a second mount', async ({ page }) => {
     expect(await mount(page, { document: UMAMI })).toBeNull();

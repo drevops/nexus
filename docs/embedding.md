@@ -58,7 +58,12 @@ Without `document` or `config`, Nexus opens on its landing screen.
 
 `document` and `config` can't be passed together, and `annotations` applies to `config` only. A relative `stylesheet` or `baseUrl` resolves against your page.
 
-`Nexus.mount()` returns a promise. It rejects with an `Error` that names the problem: a missing element, an unknown option, a value of the wrong type or a second call on the same page. A rejection leaves your page as it was.
+`Nexus.mount()` returns a promise, which rejects with an `Error` that names the problem:
+
+- A missing element, an element that can't hold a shadow root, an unknown option or a value of the wrong type leaves your page as it was.
+- When `nexus.css` fails to load, you can call `Nexus.mount()` again on the same element.
+- When the `document` or `config` can't be drawn, Nexus stays on its landing screen.
+- After Nexus has drawn, every later call rejects, because a page holds 1 Nexus.
 
 ## Open another diagram
 
@@ -89,7 +94,7 @@ Nexus draws inside a shadow root on your element, so your page's styles and Nexu
 
 Plan for these limits:
 
-- A page holds 1 Nexus, for as long as the page is open.
+- A page holds 1 Nexus, for as long as the page is open, and nothing removes it.
 - `nexus.js` defines the globals `Nexus`, `cytoscape`, `dagre`, `cytoscapeDagre`, `cytoscapeSvg` and `jsyaml`, so a page with its own Cytoscape gets the copy Nexus ships.
 - Sizes in Nexus follow your page's root font size, because Nexus sets them in `rem`.
 - Nexus keeps its preferences under the browser keys listed in [Privacy and security](privacy-and-security.md#privacy), so every page of your site shares them.

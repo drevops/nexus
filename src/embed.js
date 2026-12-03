@@ -23,6 +23,10 @@ const SCRIPT_URL = document.currentScript ? document.currentScript.src : '';
 
 let mounted = false;
 
+// The shadow roots this script attached. A shadow root can't be removed, so a
+// mount whose stylesheet failed to load reuses the empty root on a retry.
+const ownRoots = new WeakMap();
+
 function urls() {
   return { scriptUrl: SCRIPT_URL, pageUrl: document.baseURI };
 }
@@ -34,11 +38,20 @@ function hostElement(container) {
     throw new Error('Nexus.mount() takes the container element or its id.');
   }
 
-  if (element.shadowRoot) {
+  if (element.shadowRoot && !ownRoots.has(element)) {
     throw new Error('The container already holds a shadow root.');
   }
 
   return element;
+}
+
+// Throws for an element that can't hold a shadow root, such as an input.
+function shadowFor(host) {
+  if (!ownRoots.has(host)) {
+    ownRoots.set(host, host.attachShadow({ mode: 'open' }));
+  }
+
+  return ownRoots.get(host);
 }
 
 // Resolves once the stylesheet has loaded, so the app never draws unstyled.
@@ -54,10 +67,15 @@ function linkStylesheet(shadow, href) {
   });
 }
 
-async function start(host, settings) {
-  const shadow = host.attachShadow({ mode: 'open' });
+async function start(shadow, settings) {
+  try {
+    await linkStylesheet(shadow, settings.stylesheet);
+  } catch (error) {
+    shadow.replaceChildren();
+    mounted = false;
 
-  await linkStylesheet(shadow, settings.stylesheet);
+    throw error;
+  }
 
   const app = document.createElement('div');
 
@@ -103,7 +121,8 @@ async function start(host, settings) {
  * Resolves with `openDocument(doc, { title })` and `openConfig(config,
  * { annotations, title })`, which open another diagram later, each throwing
  * when it can't be drawn. Rejects on a bad container or option, which leaves
- * the page as it was, and on any later mount.
+ * the page as it was, and on a stylesheet that fails to load, after which
+ * the mount can run again. Rejects on any mount after 1 that drew the app.
  */
 export async function mount(container, options) {
   if (mounted) {
@@ -111,9 +130,9 @@ export async function mount(container, options) {
   }
 
   const settings = readMountOptions(options, urls());
-  const host = hostElement(container);
+  const shadow = shadowFor(hostElement(container));
 
   mounted = true;
 
-  return start(host, settings);
+  return start(shadow, settings);
 }
