@@ -38,11 +38,33 @@ function hostElement(container) {
     throw new Error('Nexus.mount() takes the container element or its id.');
   }
 
+  // A detached element never loads the stylesheet, so the mount would never
+  // settle.
+  if (!element.isConnected) {
+    throw new Error('The container must be in the page.');
+  }
+
+  if (inClosedShadowRoot(element)) {
+    throw new Error('The container must not sit in a closed shadow root, which hides the app from events on the page.');
+  }
+
   if (element.shadowRoot && !ownRoots.has(element)) {
     throw new Error('The container already holds a shadow root.');
   }
 
   return element;
+}
+
+// Listeners on `document` read an event's composed path, which leaves out
+// every node of a closed shadow root.
+function inClosedShadowRoot(element) {
+  for (let root = element.getRootNode(); root instanceof ShadowRoot; root = root.host.getRootNode()) {
+    if (root.mode === 'closed') {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 // Throws for an element that can't hold a shadow root, such as an input.

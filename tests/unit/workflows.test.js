@@ -136,6 +136,7 @@ test('builds the release with no dependency cache and its embed from the stamped
   const embed = steps.findIndex((step) => step.run === 'npm run build-embed');
 
   assert.equal(setup.with.cache, undefined);
+  assert.ok(stamp > -1, 'the release version is not stamped');
   assert.ok(stamp < embed && embed < steps.findIndex((step) => step.name === 'Package the site'), 'the embed is built after stamping and before packing');
 });
 

@@ -60,7 +60,7 @@ Without `document` or `config`, Nexus opens on its landing screen.
 
 `Nexus.mount()` returns a promise, which rejects with an `Error` that names the problem:
 
-- A missing element, an element that can't hold a shadow root, an unknown option or a value of the wrong type leaves your page as it was.
+- Nexus leaves your page as it was when it can't use the element: missing, outside the page, in a closed shadow root or unable to hold a shadow root. An unknown option or a value of the wrong type does the same.
 - When `nexus.css` fails to load, you can call `Nexus.mount()` again on the same element.
 - When the `document` or `config` can't be drawn, Nexus stays on its landing screen.
 - After Nexus has drawn, every later call rejects, because a page holds 1 Nexus.

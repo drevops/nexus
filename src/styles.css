@@ -32,7 +32,7 @@ body {
 }
 
 /* Inherited properties cross into a shadow root, so the host page's font,
-   line height and colour stop at the host element. */
+   line height and color stop at the host element. */
 :host {
   all: initial;
   display: block;
@@ -51,10 +51,26 @@ body {
   height: 100vh;
 }
 
+/* The host page's own rules on the container outrank :host, so the inherited
+   text properties are set again on the wrapper. */
 .nexus-app {
   position: relative;
   height: 100%;
   overflow: hidden;
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
+  direction: ltr;
+  visibility: visible;
+  cursor: auto;
 }
 
 /* The landing screen and the loader cover the host's container, not the

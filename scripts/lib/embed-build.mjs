@@ -155,6 +155,17 @@ function embedPlugin(root, parts) {
 }
 
 /**
+ * Returns the vendor scripts as 1 banner that sets their globals on any page.
+ *
+ * Each script is a UMD build that registers with an AMD loader or CommonJS
+ * when the page has one. Run with `define`, `module` and `exports` undefined
+ * and `this` as the window, each takes its global branch as on index.html.
+ */
+export function vendorBanner(scripts) {
+  return '(function (define, module, exports) {\n' + scripts.join('\n;\n') + '\n}).call(window);';
+}
+
+/**
  * Builds `nexus.js` and `nexus.css` from the site at `root` into `outdir`.
  *
  * `root` holds index.html, src/ and assets/: the repository, or a site
@@ -162,7 +173,7 @@ function embedPlugin(root, parts) {
  */
 export async function buildEmbed({ root, outdir }) {
   const parts = pageParts(readFileSync(join(root, 'index.html'), 'utf8'));
-  const vendor = parts.classicScripts.map((path) => readFileSync(join(root, path), 'utf8')).join('\n;\n');
+  const vendor = vendorBanner(parts.classicScripts.map((path) => readFileSync(join(root, path), 'utf8')));
 
   await build({
     absWorkingDir: root,

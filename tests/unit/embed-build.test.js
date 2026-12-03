@@ -2,7 +2,8 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EMBED_FILES, buildEmbed, pageParts } from '../../scripts/lib/embed-build.mjs';
+import vm from 'node:vm';
+import { EMBED_FILES, buildEmbed, pageParts, vendorBanner } from '../../scripts/lib/embed-build.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const TMP = join(ROOT, '.artifacts', 'tmp');
@@ -17,6 +18,42 @@ after(() => rmSync(site, { recursive: true, force: true }));
 test('names the files it builds', () => {
   assert.deepEqual(EMBED_FILES, ['nexus.js', 'nexus.css']);
 });
+
+test('sets the vendor globals whatever module loader the page has', async (t) => {
+  const banner = vendorBanner(pageParts(INDEX).classicScripts.map((path) => readFileSync(join(ROOT, path), 'utf8')));
+
+  for (const [name, loader] of dataProviderLoaders()) {
+    await t.test(name, () => {
+      const context = vm.createContext(loader());
+
+      context.window = context;
+      vm.runInContext(banner, context);
+
+      for (const global of ['cytoscape', 'dagre', 'cytoscapeDagre', 'cytoscapeSvg', 'jsyaml']) {
+        assert.ok(context[global], global + ' is not set');
+      }
+
+      assert.equal(typeof context.cytoscape('core', 'svg'), 'function', 'cytoscape-svg is not registered');
+    });
+  }
+});
+
+function dataProviderLoaders() {
+  return [
+    ['no loader', () => ({})],
+    [
+      'an AMD loader',
+      () => {
+        const define = () => {};
+
+        define.amd = {};
+
+        return { define: define };
+      },
+    ],
+    ['CommonJS globals', () => ({ module: { exports: {} }, exports: {} })],
+  ];
+}
 
 test('reads the parts of a page', async (t) => {
   for (const [name, html, expected] of dataProviderPages()) {

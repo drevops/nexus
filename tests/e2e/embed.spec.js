@@ -104,6 +104,17 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(await appStyle(page, '.toolbar', 'lineHeight')).toBe('normal');
     expect(await appStyle(page, '.toolbar', 'letterSpacing')).toBe('normal');
     expect(await appStyle(page, '.toolbar', 'color')).not.toBe('rgb(120, 0, 0)');
+    expect(await appStyle(page, '.toolbar', 'textTransform')).toBe('none');
+    expect(await appStyle(page, '.toolbar', 'fontStyle')).toBe('normal');
+  });
+
+  test('draws on a page with an AMD loader', async ({ page }) => {
+    await page.goto(HOST_PAGE + '?amd');
+
+    expect(await page.evaluate(() => typeof window.define.amd)).toBe('object');
+    expect(await mount(page, { config: CONFIG })).toBeNull();
+    await waitForGraph(page);
+    expect(await entityCount(page)).toBe(7);
   });
 
   test('draws each theme the host picks', async ({ page }) => {
@@ -264,6 +275,31 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
       await waitForGraph(page);
     });
   }
+
+  test('rejects a container outside the page or in a closed shadow root and mounts on another', async ({ page }) => {
+    const messages = await page.evaluate(async () => {
+      const closedHost = document.createElement('div');
+      const inClosedRoot = document.createElement('div');
+
+      document.body.append(closedHost);
+      closedHost.attachShadow({ mode: 'closed' }).append(inClosedRoot);
+
+      const results = [];
+
+      for (const container of [document.createElement('div'), inClosedRoot]) {
+        results.push(await window.Nexus.mount(container, {}).then(null, (error) => error.message));
+      }
+
+      return results;
+    });
+
+    expect(messages).toEqual([
+      'The container must be in the page.',
+      'The container must not sit in a closed shadow root, which hides the app from events on the page.',
+    ]);
+    expect(await mount(page, { document: UMAMI })).toBeNull();
+    await waitForGraph(page);
+  });
 
   test('rejects an element that cannot hold a shadow root and mounts on another', async ({ page }) => {
     expect(await page.evaluate(() => window.Nexus.mount('host-input', {}).then(null, (error) => error.message))).toContain('attachShadow');

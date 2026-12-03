@@ -34,8 +34,13 @@
     padding: 50px;
   }
 
+  /* Rules on the container itself outrank the app's :host rule. */
   #diagram {
     height: 640px;
+    line-height: 3;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    font-style: italic;
   }
 </style>
 </head>
@@ -46,6 +51,13 @@
 <label>Host field <input id="host-input" type="text"></label>
 <div id="diagram"></div>
 <p id="host-after">Text after the diagram.</p>
+<script>
+  // With ?amd, the page has an AMD loader, as a RequireJS site does.
+  if (new URLSearchParams(window.location.search).has('amd')) {
+    window.define = function () {};
+    window.define.amd = {};
+  }
+</script>
 <script src="/.artifacts/e2e-embed/nexus.js"></script>
 </body>
 </html>
