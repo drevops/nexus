@@ -106,6 +106,17 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(await appStyle(page, '.toolbar', 'color')).not.toBe('rgb(120, 0, 0)');
   });
 
+  test('draws each theme the host picks', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.goto(HOST_PAGE);
+      await mount(page, { document: UMAMI, theme: theme });
+      await waitForGraph(page);
+
+      expect(await appStyle(page, '.nexus-app', 'colorScheme')).toBe(theme);
+      expect(await appStyle(page, '.toolbar', 'colorScheme')).toBe(theme);
+    }
+  });
+
   test('keeps the app styles and theme off the host page', async ({ page }) => {
     await mount(page, { document: UMAMI, theme: 'dark' });
     await waitForGraph(page);

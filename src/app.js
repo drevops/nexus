@@ -607,6 +607,9 @@ function wireDocument() {
 
 function applyTheme(dark) {
   themeElement().classList.toggle('sl-theme-dark', dark);
+  // Shoelace's dark theme also styles :host, so in a shadow root the light
+  // theme needs its own class to win.
+  themeElement().classList.toggle('sl-theme-light', !dark);
 
   for (const btn of queryAll(THEME_TOGGLES)) {
     btn.innerHTML = icon(dark ? 'sun' : 'moon');
