@@ -30,7 +30,14 @@ test('starts src/boot.js from the head, after Shoelace sets its base path and be
 
   assert.ok(boot > -1 && boot < HEAD.length, 'src/boot.js is not a module script in the head');
   assert.ok(boot > INDEX.indexOf('setBasePath('), 'src/boot.js runs before Shoelace has its base path');
-  assert.ok(boot < INDEX.indexOf('<script type="module" src="src/app.js"></script>'), 'src/boot.js runs after the app');
+  assert.ok(boot < INDEX.indexOf('<script type="module" src="src/main.js"></script>'), 'src/boot.js runs after the app');
+});
+
+test('starts the app from src/main.js and nothing else', () => {
+  const modules = [...INDEX.matchAll(/<script type="module" src="([^"]+)"><\/script>/g)].map((match) => match[1]);
+
+  assert.deepEqual(modules, ['assets/vendor/shoelace/shoelace-autoloader.js', 'src/boot.js', 'src/main.js']);
+  assert.match(readFileSync(join(ROOT, 'src', 'main.js'), 'utf8'), /^startApp\(\);$/m);
 });
 
 test('preloads exactly the modules of its own that src/boot.js imports', () => {
@@ -46,7 +53,7 @@ test('keeps the diagram libraries and the app out of the modules src/boot.js loa
 
   assert.ok(graph.includes('assets/vendor/shoelace/components/button/button.js'), 'src/boot.js does not load the Shoelace button');
   assert.deepEqual(
-    graph.filter((path) => ['src/app.js', 'src/render.js', 'src/ui.js', 'src/store.js'].includes(path)),
+    graph.filter((path) => ['src/app.js', 'src/main.js', 'src/render.js', 'src/ui.js', 'src/store.js'].includes(path)),
     [],
   );
 });

@@ -6,8 +6,8 @@
  * opens the document the agent writes back when it is pasted in.
  */
 
-import { SKILL_PATH, agentPrompt, installCommand, pastedDocument, skillUrl } from './agent-skill.js';
-import { $ } from './dom.js';
+import { SKILL_PATH, agentPrompt, installCommand, pastedDocument } from './agent-skill.js';
+import { $, siteUrl } from './dom.js';
 
 const LABEL_RESET_MS = 2000;
 
@@ -29,7 +29,7 @@ function loadSkill(url) {
 
   const block = $('ai-skill');
 
-  skillLoad = fetch(SKILL_PATH)
+  skillLoad = fetch(url)
     .then((response) => {
       if (!response.ok) {
         throw new Error(response.status);
@@ -97,7 +97,7 @@ function openPasted(dialog, open) {
 export function showAiDialog() {
   showError('');
   $('ai-dialog').show();
-  loadSkill(skillUrl(document.baseURI));
+  loadSkill(siteUrl(SKILL_PATH));
 }
 
 /**
@@ -108,7 +108,7 @@ export function showAiDialog() {
  */
 export function initAiDialog(open) {
   const dialog = $('ai-dialog');
-  const url = skillUrl(document.baseURI);
+  const url = siteUrl(SKILL_PATH);
 
   $('ai-prompt').textContent = agentPrompt(url);
   $('ai-install').textContent = installCommand(url);

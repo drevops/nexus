@@ -3,8 +3,8 @@
  *
  * Vendored as raw path data so the app stays fully offline with no build step
  * and no icon-font request. `icon(name)` returns an SVG string; `initIcons`
- * populates every `[data-icon]` element in the DOM, prepending the glyph before
- * any text label.
+ * populates every `[data-icon]` element under a root, prepending the glyph
+ * before any text label.
  */
 
 const PATHS = {
@@ -135,7 +135,11 @@ export function hasIcon(name) {
   return name === 'github' || name === 'nexus' || Object.hasOwn(PATHS, name);
 }
 
-export function initIcons(root = document) {
+/**
+ * Prepends the icon to every `[data-icon]` element inside `root` that has
+ * none yet.
+ */
+export function initIcons(root) {
   Array.prototype.forEach.call(root.querySelectorAll('[data-icon]'), (el) => {
     if (el.querySelector('svg.icon')) {
       return;

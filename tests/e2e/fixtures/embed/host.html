@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Host page</title>
+<style>
+  /* Rules aimed at the class names, ids and elements Nexus uses, and
+     inherited styles that would reach into a shadow root. */
+  body {
+    margin: 2rem;
+    font-family: Georgia, serif;
+    line-height: 3;
+    color: rgb(120, 0, 0);
+    letter-spacing: 3px;
+  }
+
+  .toolbar {
+    display: block;
+    background: rgb(255, 0, 0);
+  }
+
+  .panel__title {
+    padding: 40px;
+    background: rgb(0, 255, 0);
+  }
+
+  #stage-root,
+  .stage {
+    display: none !important;
+  }
+
+  table td,
+  table th {
+    padding: 50px;
+  }
+
+  #diagram {
+    height: 640px;
+  }
+</style>
+</head>
+<body>
+<h1>Host page</h1>
+<div class="toolbar" id="host-toolbar">The host's own toolbar</div>
+<div class="panel"><h2 class="panel__title" id="host-panel-title">The host's own panel</h2></div>
+<label>Host field <input id="host-input" type="text"></label>
+<div id="diagram"></div>
+<p id="host-after">Text after the diagram.</p>
+<script src="/.artifacts/e2e-embed/nexus.js"></script>
+</body>
+</html>

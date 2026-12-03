@@ -35,7 +35,7 @@ before(() => {
 test('ships every file index.html loads', () => {
   const refs = localReferences(readFileSync(join(SITE, 'index.html'), 'utf8'));
 
-  assert.ok(refs.includes('src/app.js'));
+  assert.ok(refs.includes('src/main.js'));
   assert.ok(refs.includes('./assets/vendor/preact.module.js'));
   assert.ok(refs.includes('assets/favicon.svg'));
 

@@ -6,6 +6,10 @@
  * templates, the Open and Save buttons, links that carry a diagram, the
  * comparisons the Open menu starts and the loading overlay, and starts a
  * history for each diagram it draws.
+ *
+ * startApp() wires it to the markup. `src/main.js` starts it on the
+ * standalone page and `src/embed.js` on a host page, which then opens its
+ * diagram through openHostDocument() or openHostConfig().
  */
 
 import { isModelConfig, parseConfig } from './parser.js';
@@ -33,9 +37,12 @@ import { DEFAULT_TITLE } from './model.js';
 import { exportLayout, importLayout, getController } from './store.js';
 import { templateTitle } from './templates.js';
 import { downloadTemplates, forgetTemplate, rowTemplate, templateText } from './template-list.js';
-import { $ } from './dom.js';
+import { $, appElement, fromApp, isEmbedded, query, queryAll, themeElement } from './dom.js';
 
 const THEME_TOGGLES = '[data-theme-toggle]';
+
+// The end of the Save as caret's title that offers Copy link.
+const LINK_OFFER = ', or copy a link to it';
 
 const SAVERS = {
   json: saveDocument,
@@ -60,8 +67,9 @@ const OPENERS = {
   'compare-folder': () => $('compare-folder').click(),
 };
 
-const NO_ENTITIES =
-  "No content types, vocabularies, media, paragraphs or blocks were found. Point at a Drupal config directory (or a module's config/install).";
+const NO_ENTITIES_FOUND = 'No content types, vocabularies, media, paragraphs or blocks were found.';
+
+const NO_ENTITIES = NO_ENTITIES_FOUND + " Point at a Drupal config directory (or a module's config/install).";
 
 function basename(path) {
   const parts = String(path).split('/');
@@ -108,7 +116,7 @@ function hideLoader() {
 
 // The toolbar, the stage with its panels and canvas, and the status bar.
 function appRegions() {
-  return [document.querySelector('.toolbar'), $('stage-root'), $('statusbar')];
+  return [query('.toolbar'), $('stage-root'), $('statusbar')];
 }
 
 // The landing covers the app regions, so they leave the tab order and the
@@ -125,9 +133,16 @@ function pageTitle(title) {
   return (title || 'Untitled') + ' - Nexus';
 }
 
+// The page title belongs to the host page when the app is embedded.
+function setPageTitle(title) {
+  if (!isEmbedded()) {
+    document.title = pageTitle(title);
+  }
+}
+
 function showTitle(title) {
   $('diagram-title').value = title;
-  document.title = pageTitle(title);
+  setPageTitle(title);
 }
 
 // `origin` labels the first version in the diagram's history.
@@ -178,7 +193,14 @@ async function readConfigFolder(fileList) {
     throw new Error('No YAML configuration files were found in that folder.');
   }
 
-  const model = parseConfig(map);
+  return configModelData(map, annotations, NO_ENTITIES);
+}
+
+// Reads parsed config, keyed by file or config name, and an optional
+// annotation overlay into model data. Throws `emptyMessage` when the config
+// holds no entity.
+function configModelData(config, annotations, emptyMessage) {
+  const model = parseConfig(config);
 
   if (annotations) {
     applyAnnotations(model, annotations);
@@ -187,7 +209,7 @@ async function readConfigFolder(fileList) {
   const data = model.toArray();
 
   if (!data.meta.entityCount) {
-    throw new Error(NO_ENTITIES);
+    throw new Error(emptyMessage);
   }
 
   return data;
@@ -392,6 +414,16 @@ function saveMenuItem(entry) {
 function wireOpenAndSave() {
   $('save-divider').before(...SAVE_MENU.map(saveMenuItem));
 
+  // A link reopens the diagram on the page that made it, and a host page
+  // reads no link.
+  if (isEmbedded()) {
+    const caret = $('save-choose');
+
+    $('save-divider').remove();
+    $('save-menu').querySelector('sl-menu-item[value="link"]').remove();
+    caret.setAttribute('title', caret.getAttribute('title').replace(LINK_OFFER, ''));
+  }
+
   $('open-menu').addEventListener('sl-select', (evt) => {
     if (evt.detail.item.querySelector(':scope > sl-menu')) {
       evt.stopPropagation();
@@ -568,15 +600,15 @@ function wireDocument() {
     evt.target.value = '';
   });
   $('diagram-title').addEventListener('sl-input', () => {
-    document.title = pageTitle($('diagram-title').value);
+    setPageTitle($('diagram-title').value);
     checkpoint('Renamed the diagram', 'title');
   });
 }
 
 function applyTheme(dark) {
-  document.documentElement.classList.toggle('sl-theme-dark', dark);
+  themeElement().classList.toggle('sl-theme-dark', dark);
 
-  for (const btn of document.querySelectorAll(THEME_TOGGLES)) {
+  for (const btn of queryAll(THEME_TOGGLES)) {
     btn.innerHTML = icon(dark ? 'sun' : 'moon');
     // SlButton does not reflect its title property, so set the attribute.
     btn.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
@@ -587,6 +619,12 @@ function applyTheme(dark) {
   if (controller) {
     controller.applyTheme();
   }
+}
+
+function toggleTheme() {
+  const dark = !isDark();
+
+  applyTheme(dark);
 
   try {
     window.localStorage.setItem('nexusTheme', dark ? 'dark' : 'light');
@@ -596,15 +634,37 @@ function applyTheme(dark) {
 }
 
 function isDark() {
-  return document.documentElement.classList.contains('sl-theme-dark');
+  return themeElement().classList.contains('sl-theme-dark');
 }
 
-// The inline script in index.html has already picked the theme.
-function initTheme() {
-  applyTheme(isDark());
+// The stored theme, or the system's. The inline script in index.html picks
+// the same before the first paint, and as an inline script it can't import
+// this.
+function preferredDark() {
+  try {
+    const saved = window.localStorage.getItem('nexusTheme');
 
-  for (const btn of document.querySelectorAll(THEME_TOGGLES)) {
-    btn.addEventListener('click', () => applyTheme(!isDark()));
+    return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+}
+
+// The theme the app starts in: the host's choice, or the preferred theme of
+// an embedded app. Standalone, the inline script has already picked it.
+function startingDark(theme) {
+  if (theme) {
+    return theme === 'dark';
+  }
+
+  return isEmbedded() ? preferredDark() : isDark();
+}
+
+function initTheme(theme) {
+  applyTheme(startingDark(theme));
+
+  for (const btn of queryAll(THEME_TOGGLES)) {
+    btn.addEventListener('click', toggleTheme);
   }
 }
 
@@ -643,7 +703,7 @@ function initStatusbar() {
 
 // Marks each tool section that ends a wrapped line, so its separator hides.
 function initToolbarSeparators() {
-  const row = document.querySelector('.toolbar__tools');
+  const row = query('.toolbar__tools');
   const sections = [...row.children];
 
   const markLineEnds = () => {
@@ -665,11 +725,12 @@ function initToolbarSeparators() {
 
 // A pinch reaches the page as a wheel event with ctrlKey set, or as gesture
 // events in Safari, and zooms the page wherever Cytoscape does not take it.
+// A pinch over a host page zooms it as the host allows.
 function initPageZoomGuard() {
   document.addEventListener(
     'wheel',
     (evt) => {
-      if (evt.ctrlKey) {
+      if (evt.ctrlKey && fromApp(evt)) {
         evt.preventDefault();
       }
     },
@@ -677,7 +738,11 @@ function initPageZoomGuard() {
   );
 
   for (const type of ['gesturestart', 'gesturechange']) {
-    document.addEventListener(type, (evt) => evt.preventDefault());
+    document.addEventListener(type, (evt) => {
+      if (fromApp(evt)) {
+        evt.preventDefault();
+      }
+    });
   }
 }
 
@@ -691,24 +756,58 @@ function enableLanding() {
   landing.removeAttribute('aria-busy');
 }
 
-wireLanding();
-wireOpenAndSave();
-wireDocument();
-initUI();
-initBuilder();
-initUndo(showTitle);
-initExploreBar();
-initCompare();
-initShortcuts();
-initIcons();
-initTheme();
-initStatusbar();
-initToolbarSeparators();
-initPageZoomGuard();
-initAbout();
-initHelpLinks();
-initAiDialog(showDocument);
-initLinkDialog();
-enableLanding();
-openLink();
-window.addEventListener('hashchange', openLink);
+/**
+ * Wires the app to its markup and enables the landing screen.
+ *
+ * `theme` is 'light' or 'dark', or null for the theme already picked. The
+ * standalone app then opens the link in the address, and follows it; an
+ * embedded app leaves the host's address alone.
+ */
+export function startApp({ theme = null } = {}) {
+  wireLanding();
+  wireOpenAndSave();
+  wireDocument();
+  initUI();
+  initBuilder();
+  initUndo(showTitle);
+  initExploreBar();
+  initCompare();
+  initShortcuts();
+  initIcons(appElement());
+  initTheme(theme);
+  initStatusbar();
+  initToolbarSeparators();
+  initPageZoomGuard();
+  initAbout();
+  initHelpLinks();
+  initAiDialog(showDocument);
+  initLinkDialog();
+  enableLanding();
+
+  if (!isEmbedded()) {
+    openLink();
+    window.addEventListener('hashchange', openLink);
+  }
+}
+
+/**
+ * Opens a saved `.nexus.json` document a host page hands over. Throws when
+ * the document can't be drawn.
+ */
+export function openHostDocument(doc, { title = null } = {}) {
+  showDocument(title === null ? doc : { ...doc, title: title }, 'Opened from the host page');
+}
+
+/**
+ * Opens parsed Drupal config a host page hands over, keyed by config name,
+ * with an optional annotation overlay. Throws when it holds no entity.
+ */
+export function openHostConfig(config, { annotations = null, title = null } = {}) {
+  const data = configModelData(config, annotations, NO_ENTITIES_FOUND);
+
+  if (title !== null) {
+    data.meta.title = title;
+  }
+
+  showDiagram(data, {}, 'Opened from the host page');
+}

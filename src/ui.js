@@ -67,7 +67,7 @@ import {
   openHelp,
   PANEL_ORDER,
 } from './store.js';
-import { $ } from './dom.js';
+import { $, appElement, query } from './dom.js';
 
 const html = htmBase.bind(h);
 
@@ -220,12 +220,12 @@ function startDockDrag(id, evt) {
   function up() {
     document.removeEventListener('mousemove', move);
     document.removeEventListener('mouseup', up);
-    document.body.classList.remove('is-dragging-panel');
+    appElement().classList.remove('is-dragging-panel');
     setDragging(null);
   }
 
   setDragging(id);
-  document.body.classList.add('is-dragging-panel');
+  appElement().classList.add('is-dragging-panel');
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', up);
   evt.preventDefault();
@@ -353,12 +353,12 @@ function startPanelResize(id, handle, evt, el) {
   function up() {
     document.removeEventListener('mousemove', move);
     document.removeEventListener('mouseup', up);
-    document.body.classList.remove('is-resizing-panel');
-    document.body.style.removeProperty('--resize-cursor');
+    appElement().classList.remove('is-resizing-panel');
+    appElement().style.removeProperty('--resize-cursor');
   }
 
-  document.body.style.setProperty('--resize-cursor', getComputedStyle(evt.currentTarget).cursor);
-  document.body.classList.add('is-resizing-panel');
+  appElement().style.setProperty('--resize-cursor', getComputedStyle(evt.currentTarget).cursor);
+  appElement().classList.add('is-resizing-panel');
   document.addEventListener('mousemove', move);
   document.addEventListener('mouseup', up);
   evt.preventDefault();
@@ -1947,7 +1947,7 @@ function SettingsBody({ dialog }) {
 
 // The badge counts every problem and takes the colour of the worst.
 function syncChecksBadge() {
-  const badge = document.querySelector('#checks-toggle .checks-badge');
+  const badge = query('#checks-toggle .checks-badge');
 
   if (!badge) {
     return;

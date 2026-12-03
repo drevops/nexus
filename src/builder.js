@@ -25,7 +25,7 @@ import { humanize, machineName } from './names.js';
 import { clearSpot } from './packing.js';
 import { checkpoint } from './undo.js';
 import { openInspector, closeInspector, setBuilder, setEditMode, bump, getController, getState, subscribe } from './store.js';
-import { $ } from './dom.js';
+import { $, query, queryAll } from './dom.js';
 
 let cy = null;
 let buildMode = false;
@@ -172,7 +172,7 @@ function paintPaletteSymbols() {
     return;
   }
 
-  document.querySelectorAll('[data-add-entity]').forEach((btn) => {
+  queryAll('[data-add-entity]').forEach((btn) => {
     const type = btn.getAttribute('data-add-entity');
     const symbol = controller.symbolFor(type);
     const color = controller.colorFor(type);
@@ -197,20 +197,20 @@ export function initBuilder() {
   $('mode-view').addEventListener('click', () => setMode(false));
   $('mode-build').addEventListener('click', () => setMode(true));
 
-  Array.prototype.forEach.call(document.querySelectorAll('[data-add-entity]'), (btn) => {
+  queryAll('[data-add-entity]').forEach((btn) => {
     const type = btn.getAttribute('data-add-entity');
     btn.addEventListener('click', () => openInspector({ kind: 'new-entity', entityType: type }));
     makeDraggable(btn, 'entity:' + type);
   });
   $('add-field').addEventListener('click', () => openInspector({ kind: 'new-field' }));
   makeDraggable($('add-field'), 'field');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-add-note]'), (btn) => {
+  queryAll('[data-add-note]').forEach((btn) => {
     const kind = btn.getAttribute('data-add-note');
     btn.addEventListener('click', () => startPlaceNote(kind));
     makeDraggable(btn, 'note:' + kind);
   });
 
-  const canvas = document.querySelector('.stage__canvas');
+  const canvas = query('.stage__canvas');
   if (canvas) {
     canvas.addEventListener('dragover', onCanvasDragOver);
     canvas.addEventListener('drop', onCanvasDrop);
@@ -623,11 +623,12 @@ function wireEntityMenu() {
     }
   });
   // A press anywhere outside the menu closes it, including on the panels and
-  // the toolbar.
+  // the toolbar. A press in a shadow root reaches `document` retargeted to its
+  // host, so the composed path tells whether it was on the menu.
   document.addEventListener(
     'pointerdown',
     (evt) => {
-      if (!menu.hidden && !menu.contains(evt.target)) {
+      if (!menu.hidden && !evt.composedPath().includes(menu)) {
         closeEntityMenu();
       }
     },
