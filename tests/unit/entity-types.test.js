@@ -6,7 +6,7 @@ import { ENTITY_TYPES, ENTITY_TYPE_ORDER, findEntityType, findEntityTypeByName, 
 import { machineName } from '../../src/names.js';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const INDEX = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(ROOT, 'src', 'app.html'), 'utf8');
 
 test('lists each built-in entity type once, in diagram order', () => {
   assert.deepEqual(ENTITY_TYPE_ORDER, ['node', 'taxonomy_term', 'media', 'paragraph', 'block_content', 'user', 'external']);
@@ -143,13 +143,13 @@ function dataProviderPluralLabel() {
 }
 
 test('offers a palette button for every built-in entity type, in order', () => {
-  const palette = [...INDEX.matchAll(/data-add-entity="([^"]+)"/g)].map((match) => match[1]);
+  const palette = [...MARKUP.matchAll(/data-add-entity="([^"]+)"/g)].map((match) => match[1]);
 
   assert.deepEqual(palette, ENTITY_TYPE_ORDER);
 });
 
 test('leaves every palette symbol for the script to draw', () => {
-  const symbols = [...INDEX.matchAll(/<span class="palette__symbol"[^>]*>(.*?)<\/span>/g)];
+  const symbols = [...MARKUP.matchAll(/<span class="palette__symbol"[^>]*>(.*?)<\/span>/g)];
 
   assert.equal(symbols.length, ENTITY_TYPE_ORDER.length);
   assert.deepEqual(

@@ -2,7 +2,8 @@
  * Parses exported Drupal configuration into a ContentModel.
  *
  * Input is a map of `{ filename: parsedObject }` (YAML already parsed by the
- * caller), keeping this module pure and dependency-free.
+ * caller), keeping this module pure and dependency-free. A key is an exported
+ * file name or a config name without the `.yml` suffix.
  */
 
 import { ContentModel, Entity, Field, REFERENCE_FIELD_TYPES, kindForCardinality, entityNodeId } from './model.js';
@@ -18,6 +19,8 @@ const BUNDLE_PREFIXES = {
   'paragraphs.paragraphs_type.': 'paragraph',
   'block_content.type.': 'block_content',
 };
+
+const YAML_SUFFIX = /\.ya?ml$/i;
 
 const STORAGE_PREFIX = 'field.storage.';
 const FIELD_PREFIX = 'field.field.';
@@ -79,7 +82,7 @@ function matchBundle(filename, data) {
       continue;
     }
 
-    const bundle = filename.slice(prefix.length, filename.length - '.yml'.length);
+    const bundle = filename.slice(prefix.length).replace(YAML_SUFFIX, '');
 
     if (bundle.includes('.')) {
       return null;

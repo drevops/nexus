@@ -340,6 +340,24 @@ test('produces deterministic output', () => {
   assert.deepEqual(parseConfig(configMin).toArray(), parseConfig(configMin).toArray());
 });
 
+test('reads config keyed by config name as it reads exported files', async (t) => {
+  for (const [name, rename] of dataProviderConfigNames()) {
+    await t.test(name, () => {
+      const renamed = Object.fromEntries(Object.entries(configMin).map(([filename, data]) => [rename(filename), data]));
+
+      assert.deepEqual(parseConfig(renamed).toArray(), parseConfig(configMin).toArray());
+    });
+  }
+});
+
+function dataProviderConfigNames() {
+  return [
+    ['config names without a suffix', (filename) => filename.replace(/\.yml$/, '')],
+    ['file names with a .yaml suffix', (filename) => filename.replace(/\.yml$/, '.yaml')],
+    ['file names with an upper case suffix', (filename) => filename.replace(/\.yml$/, '.YML')],
+  ];
+}
+
 test('throws on invalid input', () => {
   assert.throws(() => parseConfig(null));
 });

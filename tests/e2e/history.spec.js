@@ -81,7 +81,7 @@ test.describe('History', { tag: '@runner-1' }, () => {
     test(`undoes with ${name}+Z and redoes with ${name}+Shift+Z`, async ({ page }) => {
       await buildStoryWithField(page);
       const field = 'field:node.story:field_1';
-      await page.evaluate(() => document.activeElement.blur());
+      await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
 
       await page.keyboard.press(modifier + '+z');
       expect(await hasNode(page, field)).toBe(false);
@@ -98,7 +98,7 @@ test.describe('History', { tag: '@runner-1' }, () => {
       await page.keyboard.press(modifier + '+z');
       expect(await hasNode(page, 'node.story')).toBe(true);
 
-      await page.evaluate(() => document.activeElement.blur());
+      await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
       await page.keyboard.press(modifier + '+z');
       expect(await hasNode(page, 'node.story')).toBe(false);
     });
@@ -124,7 +124,7 @@ test.describe('History', { tag: '@runner-1' }, () => {
   test('redoes with Ctrl+Y', async ({ page }) => {
     await buildStoryWithField(page);
     const field = 'field:node.story:field_1';
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
 
     await page.keyboard.press('Control+z');
     expect(await hasNode(page, field)).toBe(false);

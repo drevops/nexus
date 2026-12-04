@@ -1,6 +1,9 @@
-/* Nexus content-model diagram. */
+/* Nexus content-model diagram.
 
-:root {
+   The app sits in a shadow root on the page's container, where .nexus-app
+   holds the app and carries its theme. */
+
+.nexus-app {
   --bg: var(--sl-color-neutral-100);
   --panel-bg: var(--sl-color-neutral-0);
   --border: var(--sl-color-neutral-200);
@@ -12,7 +15,7 @@
   --grid: rgba(0, 0, 0, 0.035);
 }
 
-html.sl-theme-dark {
+.sl-theme-dark {
   --grid: rgba(255, 255, 255, 0.05);
 }
 
@@ -20,20 +23,40 @@ html.sl-theme-dark {
   box-sizing: border-box;
 }
 
-html,
-body {
-  margin: 0;
-  height: 100%;
+/* Inherited properties cross into a shadow root, so the page's font, line
+   height and color stop at the container. */
+:host {
+  all: initial;
+  display: block;
 }
 
-body {
+/* The page's own rules on the container outrank :host, so the inherited text
+   properties are set again on the wrapper. */
+.nexus-app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: var(--text);
   background: var(--bg);
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  text-shadow: none;
+  white-space: normal;
+  direction: ltr;
+  visibility: visible;
+  cursor: auto;
 }
+
 
 .toolbar {
   display: flex;
@@ -201,7 +224,7 @@ sl-dropdown::part(trigger) {
 }
 
 .loader {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 60;
   display: flex;
@@ -1038,8 +1061,8 @@ sl-button#zoom-level::part(base) {
   border-bottom-right-radius: 10px;
 }
 
-body.is-resizing-panel,
-body.is-resizing-panel * {
+.is-resizing-panel,
+.is-resizing-panel * {
   cursor: var(--resize-cursor, nwse-resize) !important;
   user-select: none;
 }
@@ -1088,8 +1111,8 @@ body.is-resizing-panel * {
   outline-offset: -2px;
 }
 
-body.is-dragging-panel,
-body.is-dragging-panel * {
+.is-dragging-panel,
+.is-dragging-panel * {
   cursor: grabbing !important;
 }
 
@@ -1172,7 +1195,7 @@ body.is-dragging-panel * {
 
 /* The Help panel sits under the landing screen, so a dialog opened there
    offers no help button. */
-body:has(#landing:not([hidden])) .dialog__help {
+.nexus-app:has(#landing:not([hidden])) .dialog__help {
   display: none;
 }
 
@@ -2423,7 +2446,7 @@ body:has(#landing:not([hidden])) .dialog__help {
 
 /* Landing / upload screen. */
 .landing {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 50;
   display: flex;
@@ -2881,7 +2904,7 @@ sl-button[hidden] {
   fill: #53b4eb;
 }
 
-html.sl-theme-dark .icon--nexus .ink {
+.sl-theme-dark .icon--nexus .ink {
   fill: #fff;
 }
 

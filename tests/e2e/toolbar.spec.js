@@ -13,7 +13,7 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
       const [buttonBox, triggerBox] = await page.evaluate(
         (selectors) =>
           selectors.map((selector) => {
-            const box = document.querySelector(selector).shadowRoot.querySelector('[part~="base"]').getBoundingClientRect();
+            const box = document.getElementById('nexus').shadowRoot.querySelector(selector).shadowRoot.querySelector('[part~="base"]').getBoundingClientRect();
 
             return { top: Math.round(box.top * 10) / 10, bottom: Math.round(box.bottom * 10) / 10 };
           }),
@@ -46,14 +46,14 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
     await expect(page.locator('.toolbar__tools #settings-toggle')).toHaveCount(0);
     await expect(page.locator('#settings-toggle')).toHaveText('');
 
-    const order = await page.evaluate(() => [...document.querySelectorAll('.toolbar__brandline [id]')].map((el) => el.id));
+    const order = await page.evaluate(() => [...document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar__brandline [id]')].map((el) => el.id));
     expect(order.indexOf('help-toggle')).toBeLessThan(order.indexOf('github-link'));
   });
 
   // The ids of the buttons and inputs in each section of the tools row.
   function toolbarSections(page) {
     return page.evaluate(() => {
-      const sections = [...document.querySelectorAll('.toolbar__tools > .toolbar__section')];
+      const sections = [...document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar__tools > .toolbar__section')];
 
       return sections.map((section) => [...section.querySelectorAll('sl-button, sl-input')].map((control) => control.id));
     });
@@ -63,7 +63,7 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
   // 'none' - and whether it ends a line, the next section starting lower down.
   function toolbarSeparators(page) {
     return page.evaluate(() => {
-      const sections = [...document.querySelectorAll('.toolbar__tools > .toolbar__section')];
+      const sections = [...document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar__tools > .toolbar__section')];
 
       return sections.map((section, i) => {
         const separator = getComputedStyle(section, '::after');
@@ -101,7 +101,7 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
   // whole pixels.
   function toolbarSectionSlack(page) {
     return page.evaluate(() => {
-      const sections = [...document.querySelectorAll('.toolbar__tools > .toolbar__section')];
+      const sections = [...document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar__tools > .toolbar__section')];
 
       return sections.map((section) => {
         const bottom = Math.max(...[...section.children].map((control) => control.getBoundingClientRect().bottom));
@@ -216,10 +216,10 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
     // Widens the Layout button by the room left at the end of the first line,
     // so the last section on that line moves down.
     await page.evaluate((index) => {
-      const row = document.querySelector('.toolbar__tools').getBoundingClientRect();
-      const last = document.querySelectorAll('.toolbar__tools > .toolbar__section')[index].getBoundingClientRect();
+      const row = document.getElementById('nexus').shadowRoot.querySelector('.toolbar__tools').getBoundingClientRect();
+      const last = document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar__tools > .toolbar__section')[index].getBoundingClientRect();
 
-      document.querySelector('#layout-run .layout-label').style.paddingRight = row.right - last.right + 1 + 'px';
+      document.getElementById('nexus').shadowRoot.querySelector('#layout-run .layout-label').style.paddingRight = row.right - last.right + 1 + 'px';
     }, lineEnd);
 
     await expect.poll(() => firstLineEnd(page)).toBe(lineEnd - 1);
@@ -233,8 +233,8 @@ test.describe('Toolbar', { tag: '@runner-2' }, () => {
     // A window that leaves the row 8px wider than the first section's controls,
     // too narrow for the separator after them.
     const width = await page.evaluate(() => {
-      const row = document.querySelector('.toolbar__tools').getBoundingClientRect();
-      const section = document.querySelector('.toolbar__tools > .toolbar__section');
+      const row = document.getElementById('nexus').shadowRoot.querySelector('.toolbar__tools').getBoundingClientRect();
+      const section = document.getElementById('nexus').shadowRoot.querySelector('.toolbar__tools > .toolbar__section');
       const controls = section.lastElementChild.getBoundingClientRect().right - section.getBoundingClientRect().left;
 
       return Math.ceil(controls + 8 + window.innerWidth - row.width);

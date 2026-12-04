@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allowedWhileFocused, formatShortcut, matchShortcut, parseShortcut, placeHints } from '../../src/shortcuts.js';
 
-const INDEX = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'app.html'), 'utf8');
 
 // The markup of each screen: the toolbar and status bar around the diagram,
 // and the landing screen drawn over them.
 const SCREENS = [
-  ['the diagram screen', INDEX.slice(INDEX.indexOf('<header'), INDEX.indexOf('<div id="landing"'))],
-  ['the landing screen', INDEX.slice(INDEX.indexOf('<div id="landing"'), INDEX.indexOf('<div id="loader"'))],
+  ['the diagram screen', MARKUP.slice(MARKUP.indexOf('<header'), MARKUP.indexOf('<div id="landing"'))],
+  ['the landing screen', MARKUP.slice(MARKUP.indexOf('<div id="landing"'), MARKUP.indexOf('<div id="loader"'))],
 ];
 
 const VIEWPORT = { width: 1000, height: 600 };
@@ -326,7 +326,7 @@ test('keeps a row of crowded badges centred on their controls and clear of each 
 });
 
 test('parses the shortcut of every control on the page', () => {
-  const shortcuts = shortcutsIn(INDEX);
+  const shortcuts = shortcutsIn(MARKUP);
 
   assert.ok(shortcuts.length > 40, 'only ' + shortcuts.length + ' controls have a shortcut');
 
@@ -337,7 +337,7 @@ test('parses the shortcut of every control on the page', () => {
 
 test('gives every control with a shortcut an id', () => {
   assert.deepEqual(
-    shortcutsIn(INDEX).filter((entry) => !entry.id),
+    shortcutsIn(MARKUP).filter((entry) => !entry.id),
     [],
   );
 });
@@ -376,7 +376,7 @@ test('leaves the digit keys on the landing screen to the templates', () => {
 });
 
 test('lets only undo, redo and zoom repeat while their key is held', () => {
-  const repeating = shortcutsIn(INDEX).filter((entry) => entry.repeats);
+  const repeating = shortcutsIn(MARKUP).filter((entry) => entry.repeats);
 
   assert.deepEqual(
     repeating.map((entry) => entry.id),

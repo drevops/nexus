@@ -57,9 +57,9 @@ test.describe('Builder', { tag: '@runner-1' }, () => {
     return page.evaluate(() => {
       const cy = window.__nexus.cy;
       const entity = cy.getElementById('node.event');
-      const handleTop = document.querySelector('.handle--bottom').getBoundingClientRect().top;
+      const handleTop = document.getElementById('nexus').shadowRoot.querySelector('.handle--bottom').getBoundingClientRect().top;
       const boxBottom = cy.container().getBoundingClientRect().top + entity.renderedPosition('y') + entity.renderedOuterHeight() / 2;
-      const names = [...document.querySelectorAll('#captions .caption:not(.caption--type)')];
+      const names = [...document.getElementById('nexus').shadowRoot.querySelectorAll('#captions .caption:not(.caption--type)')];
       const caption = names.find((c) => c.textContent === 'event' && c.style.display === 'block');
       return { box: handleTop - boxBottom, caption: caption ? handleTop - caption.getBoundingClientRect().bottom : null };
     });
@@ -125,7 +125,7 @@ test.describe('Builder', { tag: '@runner-1' }, () => {
 
     await page.click('#add-field');
     await slSelect(page, '[data-new-entity]', 'node.promo');
-    expect(await page.evaluate(() => document.getElementById('existing-field-list').options.length)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.getElementById('nexus').shadowRoot.getElementById('existing-field-list').options.length)).toBeGreaterThan(0);
 
     // Typing an existing field name reuses its definition (type text_with_summary).
     await page.fill('[data-new-name]', 'body');

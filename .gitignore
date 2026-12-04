@@ -7,9 +7,10 @@
 # Code coverage and test logs.
 /.logs
 
-# Playwright test output and the assembled GitHub Pages site.
+# Playwright test output, the built app and the assembled GitHub Pages site.
 /playwright-report
 /test-results
+/dist
 /_site
 
 # Temporary AI agent and developer artifacts (plans, scratch output, reports).

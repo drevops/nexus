@@ -70,7 +70,10 @@ function watchLoad() {
 
   // The time is taken a frame after the graph exists, once it has painted.
   const poll = () => {
-    const error = document.getElementById('landing-error-text');
+    // The app's shadow root once it has mounted, or the page of a copy from
+    // before the app mounted in one.
+    const host = document.getElementById('nexus');
+    const error = ((host && host.shadowRoot) || document).getElementById('landing-error-text');
 
     if (error && error.textContent.trim()) {
       state.error = error.textContent.trim();
@@ -103,7 +106,9 @@ function loadTimes() {
 // has painted. A precondition that doesn't hold throws, so a benchmark never
 // times a control that did nothing.
 async function runInteraction(id) {
-  const byId = (elementId) => document.getElementById(elementId);
+  // A copy from before the app mounted in a shadow root keeps it on the page.
+  const host = document.getElementById('nexus');
+  const byId = (elementId) => ((host && host.shadowRoot) || document).getElementById(elementId);
 
   const pickLayout = (value) => () => {
     const menu = byId('layout-menu');
@@ -174,13 +179,16 @@ async function runInteraction(id) {
     throw new Error('Unknown interaction "' + id + '"');
   }
 
-  // Moving every node gives undo the largest edit a diagram can have.
+  // Moving every node gives undo the largest edit a diagram can have. The app
+  // records it as a drag, from a grab to a release, since its history lives
+  // inside the bundle.
   if (id === 'undo') {
-    const { checkpoint } = await import('./src/undo.js');
     const cy = window.__nexus.cy;
+    const grabbed = cy.nodes().first();
 
+    grabbed.emit('grabon');
     cy.batch(() => cy.nodes().forEach((node) => node.position({ x: node.position('x') + 40, y: node.position('y') + 40 })));
-    checkpoint('Moved every node');
+    grabbed.emit('dragfreeon');
   }
 
   const start = performance.now();

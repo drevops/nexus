@@ -61,6 +61,7 @@ Nexus is a static web app. Give it a Drupal config sync directory or a module's 
 - **Exports.** PNG and SVG images of the diagram, and CSV files of its fields, bundles and references. A Markdown page documents each bundle, its fields and notes, with an optional Mermaid diagram. A standalone HTML report holds the same documentation and opens in any browser. Mermaid and Graphviz DOT text keeps the diagram in a README, a pull request or a wiki. Both draw the nodes and edges the canvas shows, in its shapes and colors. DOT keeps each node where the canvas has it, and Mermaid lays the diagram out itself. The Mermaid file uses node shapes that need Mermaid 11.3 or later. A diagram past Mermaid's 50,000-character limit gets short node ids, then loses machine names and type captions until it fits. A note at the top of the file says what changed. For a site with more than about 100 entities, pick DOT.
 - **Shared as a link.** **Copy link** puts the whole diagram inside a link. See [Shared links](docs/sharing.md).
 - **Built by AI agents.** An agent can write a diagram from a screenshot, a spreadsheet or a spec.
+- **Embedded in your own page.** `nexus.js` and `nexus.css` draw the whole app inside 1 element of another page, such as a Drupal administration page.
 
 ## Documentation
 
@@ -85,6 +86,20 @@ curl -sSL --create-dirs -o .claude/skills/create-nexus-diagram/SKILL.md https://
 To use the skill in every Claude Code project, put `SKILL.md` in `~/.claude/skills/create-nexus-diagram/` instead.
 
 **Create with AI** in the app copies the prompt, the skill or this command for you, and opens the document the agent writes. The agent leaves the layout out, so Nexus lays the diagram out when it opens. To check a document from the command line, see [Check a diagram document](CONTRIBUTING.md#check-a-diagram-document).
+
+## Embed Nexus in a page
+
+Nexus is 2 files, `dist/nexus.js` and `dist/nexus.css`, which draw the whole app inside 1 element of a page. Nexus's own site loads them the same way, and every release ships them. Your page hands Nexus a saved document or the parsed config of a Drupal site, and the diagram never leaves the page:
+
+```html
+<div id="diagram" style="height: 640px"></div>
+<script src="/nexus/dist/nexus.js"></script>
+<script>
+  Nexus.mount('diagram', { config: siteConfig, title: 'My site' });
+</script>
+```
+
+Replace `siteConfig` with the config your page holds, keyed by config name such as `node.type.article`. [Embed Nexus in a page](docs/embedding.md) lists every option and what changes when Nexus runs inside your page.
 
 ## Templates
 

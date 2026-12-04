@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, compareWithPackage, listFiles, readManifest, sha256, vendorDigest } from '../../scripts/lib/vendor.mjs';
+import { PACKAGE_IMPORTS, VENDOR_SCRIPTS } from '../../scripts/lib/build.mjs';
 
 const VENDOR = join(ROOT, 'assets', 'vendor');
 
@@ -34,13 +35,17 @@ test('records every file in assets/vendor exactly once', () => {
   assert.deepEqual(unowned, []);
 });
 
-test('loads vendored files in index.html only from recorded libraries', () => {
-  const index = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  const loaded = [...index.matchAll(/["'](?:\.\/)?(assets\/vendor\/[^"']+)["']/g)].map((match) => match[1]);
+test('bundles vendored files only from recorded libraries', () => {
+  const imports = [
+    ...readFileSync(join(ROOT, 'src', 'nexus.js'), 'utf8').matchAll(
+      /from ['"]\.\.\/(assets\/vendor\/[^'"]+)['"]|import ['"]\.\.\/(assets\/vendor\/[^'"]+)['"]/g,
+    ),
+  ];
+  const bundled = [...VENDOR_SCRIPTS, ...Object.values(PACKAGE_IMPORTS), ...imports.map((match) => match[1] ?? match[2])];
   const recorded = readManifest().map((library) => library.path);
 
-  assert.ok(loaded.length > 0);
-  loaded.forEach((path) =>
+  assert.ok(imports.length > 0);
+  bundled.forEach((path) =>
     assert.ok(
       recorded.some((owner) => path === owner || path.startsWith(owner + '/')),
       path,
@@ -48,16 +53,8 @@ test('loads vendored files in index.html only from recorded libraries', () => {
   );
 });
 
-// A classic script without defer holds up parsing, and with it every module
-// script, the Shoelace autoloader included.
-test('defers every classic vendor script in index.html', () => {
-  const index = readFileSync(join(ROOT, 'index.html'), 'utf8');
-  const classic = [...index.matchAll(/<script\b([^>]*\bsrc=["'](?:\.\/)?assets\/vendor\/[^"']+["'][^>]*)>/g)]
-    .map((match) => match[1])
-    .filter((attributes) => !/\btype=["']module["']/.test(attributes));
-
-  assert.ok(classic.length > 0);
-  classic.forEach((attributes) => assert.match(attributes, /\sdefer(?:[\s=]|$)/, attributes));
+test('loads no vendored file from index.html, which loads only the built app', () => {
+  assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), /assets\/vendor\//);
 });
 
 test('digests a folder as the listing sha256sum prints', () => {

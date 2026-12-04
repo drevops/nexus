@@ -11,10 +11,15 @@
  * F1 toggles the shortcut view, which labels every control on screen with
  * its shortcut. Escape, a pointer press, a resize, a scroll, the window
  * losing focus or a shortcut closes it.
+ *
+ * The app takes only the keys meant for it: those pressed in a control of the
+ * app, and those pressed with nothing focused while the last pointer press
+ * landed in the app. An app that owns the page counts as pressed until the
+ * first press lands elsewhere.
  */
 
 import { allowedWhileFocused, formatShortcut, matchShortcut, placeHints } from './shortcuts.js';
-import { $ } from './dom.js';
+import { $, fromApp, ownsPage, queryAll } from './dom.js';
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -30,6 +35,9 @@ const TEXTLESS_INPUTS = ['button', 'checkbox', 'color', 'file', 'image', 'radio'
 const CHOICE_CONTROLS = 'select, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
 
 let viewOpen = false;
+
+// Set by initShortcuts() and every pointer press.
+let pressedInApp = false;
 
 /**
  * Returns the label of an element's shortcut on this platform, such as '⌘S'
@@ -66,7 +74,18 @@ function focusKind(evt) {
 }
 
 function covered() {
-  return !$('loader').hidden || !!document.querySelector('sl-dialog[open]');
+  return !$('loader').hidden || queryAll('sl-dialog[open]').length > 0;
+}
+
+// A click on the canvas or a panel focuses nothing, so the body gets the key
+// and the last pointer press says where it was meant to go.
+function keyForApp(evt) {
+  return fromApp(evt) || (pressedInApp && document.activeElement === document.body);
+}
+
+function notePress(evt) {
+  pressedInApp = fromApp(evt);
+  hideView();
 }
 
 // The landing screen makes the regions under it inert.
@@ -75,7 +94,7 @@ function available(element) {
 }
 
 function shortcutFor(evt) {
-  for (const element of document.querySelectorAll('[data-shortcut]')) {
+  for (const element of queryAll('[data-shortcut]')) {
     const combination = matchShortcut(element.dataset.shortcut, evt);
 
     if (combination && available(element)) {
@@ -127,7 +146,7 @@ function showView() {
 
   const hints = [];
 
-  for (const element of document.querySelectorAll('[data-shortcut]')) {
+  for (const element of queryAll('[data-shortcut]')) {
     const box = available(element) ? visibleBox(element) : null;
 
     if (!box || box.right <= box.left || box.bottom <= box.top) {
@@ -171,7 +190,7 @@ function hideView() {
 }
 
 function onKeydown(evt) {
-  if (evt.isComposing || evt.defaultPrevented) {
+  if (evt.isComposing || evt.defaultPrevented || !keyForApp(evt)) {
     return;
   }
 
@@ -222,10 +241,12 @@ function onKeydown(evt) {
  * Runs the shortcut of each control and toggles the shortcut view on F1.
  */
 export function initShortcuts() {
+  pressedInApp = ownsPage();
+
   // A Shoelace select stops the key presses it gets from propagating, so the
   // shortcuts are read in the capture phase.
   document.addEventListener('keydown', onKeydown, true);
-  document.addEventListener('pointerdown', hideView, true);
+  document.addEventListener('pointerdown', notePress, true);
   document.addEventListener('scroll', hideView, true);
   window.addEventListener('resize', hideView);
   window.addEventListener('blur', hideView);

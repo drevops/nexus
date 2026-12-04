@@ -11,7 +11,7 @@ import { TEMPLATES, summaryCounts, templatePath, templateTitle } from './templat
 import { formatCount } from './entity-types.js';
 import { downloadText } from './template-download.js';
 import { icon } from './icons.js';
-import { $ } from './dom.js';
+import { $, siteUrl } from './dom.js';
 
 const downloads = new Map();
 
@@ -100,7 +100,7 @@ export function templateText(template, priority = 'auto') {
 
   showDownload(template, 'loading', 0);
 
-  const download = downloadText(templatePath(template), {
+  const download = downloadText(siteUrl(templatePath(template)), {
     size: template.size,
     priority,
     onProgress: (share) => showDownload(template, 'loading', share),

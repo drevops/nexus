@@ -15,7 +15,7 @@ const PAGE = 'https://nexus.drevops.com/index.html';
 
 const DAMAGED = 'The link is incomplete or damaged.';
 
-const INDEX = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(ROOT, 'src', 'app.html'), 'utf8');
 
 function templateDocument(template) {
   return JSON.parse(readFileSync(join(ROOT, templatePath(template)), 'utf8'));
@@ -205,9 +205,9 @@ test('links the Copy link dialog to the manual sections on protection and limits
 
   for (const [id, section] of dataProviderDialogDocs()) {
     await t.test(id, () => {
-      const link = INDEX.match(new RegExp('<a id="' + id + '" ([^>]*)>'));
+      const link = MARKUP.match(new RegExp('<a id="' + id + '" ([^>]*)>'));
 
-      assert.ok(link, 'index.html has no #' + id + ' link');
+      assert.ok(link, 'src/app.html has no #' + id + ' link');
       assert.ok(link[1].includes('href="docs/sharing.md#' + section + '"'), '#' + id + ' does not link docs/sharing.md#' + section);
       assert.ok(
         link[1].includes('data-help-page="sharing" data-help-anchor="' + section + '"'),

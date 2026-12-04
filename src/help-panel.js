@@ -14,6 +14,7 @@ import { MANUAL_PAGES, MANUAL_SECTIONS } from './manual.js';
 import { adjacentPages, findHelpPage, helpTarget, searchManual } from './help.js';
 import { icon } from './icons.js';
 import { openHelp, setHelpSearch } from './store.js';
+import { $, queryAll, siteUrl } from './dom.js';
 
 const html = htmBase.bind(h);
 
@@ -23,8 +24,16 @@ const NARROW_WIDTH = 520;
 // The room left above a heading or contents entry scrolled to the top.
 const SCROLL_MARGIN = 8;
 
+// The manual's images sit with Nexus's own files, which a host page doesn't
+// serve at its own address.
+const MANUAL_ASSETS = 'docs/assets/';
+
 function rawIcon(name, size) {
   return html`<span class="help__icon" dangerouslySetInnerHTML=${{ __html: icon(name, size) }}></span>`;
+}
+
+function pageHtml(page) {
+  return page.html.replaceAll('<img src="' + MANUAL_ASSETS, '<img src="' + siteUrl(MANUAL_ASSETS));
 }
 
 function useNarrow(ref) {
@@ -85,13 +94,7 @@ function Contents({ navRef, pages, current, anchor }) {
           </div>`,
       )}
     ${pages.length ? null : html`<p class="panel__note help__empty">No page matches.</p>`}
-    <button
-      id="help-about"
-      type="button"
-      class="help__about"
-      title="Show the version and licence of Nexus"
-      onClick=${() => document.getElementById('about-dialog').show()}
-    >
+    <button id="help-about" type="button" class="help__about" title="Show the version and licence of Nexus" onClick=${() => $('about-dialog').show()}>
       ${rawIcon('nexus')}About Nexus
     </button>
   </nav>`;
@@ -184,7 +187,7 @@ export function HelpBody({ help, search }) {
         <article class="help__article">
           <p class="help__crumb">${page.section}</p>
           <h1 class="help__title">${page.title}</h1>
-          <div class="help__content" onClick=${follow} dangerouslySetInnerHTML=${{ __html: page.html }}></div>
+          <div class="help__content" onClick=${follow} dangerouslySetInnerHTML=${{ __html: pageHtml(page) }}></div>
           <${Pager} page=${page} />
         </article>
       </div>
@@ -197,7 +200,7 @@ export function HelpBody({ help, search }) {
  * the dialog they sit in, since a dialog covers the panel.
  */
 export function initHelpLinks() {
-  document.querySelectorAll('.dialog__help').forEach((button) => {
+  queryAll('.dialog__help').forEach((button) => {
     const dialog = button.closest('sl-dialog');
     const target = helpTarget(dialog.id);
 
@@ -207,7 +210,7 @@ export function initHelpLinks() {
     });
   });
 
-  document.querySelectorAll('[data-help-page]').forEach((link) => {
+  queryAll('[data-help-page]').forEach((link) => {
     link.addEventListener('click', (evt) => {
       evt.preventDefault();
 

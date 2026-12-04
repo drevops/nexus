@@ -68,7 +68,7 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
 
   function dataProviderToolbarShortcuts() {
     return [
-      ['the theme toggle', 'd', (page) => expect(page.locator('html')).toHaveClass(/sl-theme-dark/)],
+      ['the theme toggle', 'd', (page) => expect(page.locator('.nexus-app')).toHaveClass(/sl-theme-dark/)],
       ['Settings', ',', (page) => expect(page.locator('#settings sl-tab-group')).toBeVisible()],
       ['the Open menu', 'Shift+O', (page) => expect(page.locator('#open-menu')).toBeVisible()],
       ['the Save as menu', 'Control+Shift+S', (page) => expect(page.locator('#save-menu')).toBeVisible()],
@@ -196,9 +196,11 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
 
     const kept = await page.evaluate(() =>
       ['.toolbar', '#statusbar'].map((selector) => {
-        const target = document.querySelector(selector);
-        const wheel = new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true });
-        const gesture = new Event('gesturechange', { bubbles: true, cancelable: true });
+        const target = document.getElementById('nexus').shadowRoot.querySelector(selector);
+        // A pinch's events are composed, so they reach the page from the app's
+        // shadow root.
+        const wheel = new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true, composed: true });
+        const gesture = new Event('gesturechange', { bubbles: true, cancelable: true, composed: true });
 
         return [!target.dispatchEvent(wheel), !target.dispatchEvent(gesture)];
       }),
@@ -326,7 +328,7 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
   test('switches the theme with D on the landing screen', async ({ page }) => {
     await page.keyboard.press('d');
 
-    await expect(page.locator('html')).toHaveClass(/sl-theme-dark/);
+    await expect(page.locator('.nexus-app')).toHaveClass(/sl-theme-dark/);
     await expect(page.locator('#landing-theme')).toHaveAttribute('title', 'Switch to light theme');
   });
 
@@ -362,7 +364,7 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
   for (const [name, key, field] of dataProviderNewItemForms()) {
     test(`types the machine name of a new ${name} straight after ${key} opens its form`, async ({ page }) => {
       await buildEntities(page, ['story']);
-      await page.evaluate(() => document.activeElement.blur());
+      await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
 
       await page.keyboard.press(key);
       await expect(page.locator(field)).toBeFocused();
@@ -396,7 +398,7 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
     await buildEntities(page, ['a', 'b']);
     await page.click('#add-field');
     await expect(page.locator('#inspector [data-new-name]')).toBeFocused();
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
 
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
@@ -462,7 +464,7 @@ test.describe('Keyboard', { tag: '@runner-2' }, () => {
 
   test('undoes 1 step after another while Ctrl+Z is held', async ({ page }) => {
     await buildEntities(page, ['a', 'b']);
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.blur());
 
     await page.keyboard.down('Control');
     await page.keyboard.down('z');

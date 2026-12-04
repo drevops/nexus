@@ -43,7 +43,10 @@ test.describe('Mode frame', { tag: '@runner-2' }, () => {
     expect(frame.x + frame.width).toBeLessThanOrEqual(rail.x);
 
     // A point in the frame's band reaches the canvas under it.
-    const hit = await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y).closest('#cy')), { x: frame.x + 2, y: frame.y + frame.height / 2 });
+    const hit = await page.evaluate(({ x, y }) => Boolean(document.getElementById('nexus').shadowRoot.elementFromPoint(x, y).closest('#cy')), {
+      x: frame.x + 2,
+      y: frame.y + frame.height / 2,
+    });
     expect(hit).toBe(true);
   });
 
@@ -54,9 +57,9 @@ test.describe('Mode frame', { tag: '@runner-2' }, () => {
         ['view', 'edit'].map((mode) => [
           mode,
           {
-            checked: document.querySelector(`#settings sl-switch[data-frame-toggle="${mode}"]`).checked,
-            disabled: document.querySelector(`#settings sl-color-picker[data-frame-color="${mode}"]`).disabled,
-            preview: document.querySelector(`#settings [data-frame-preview="${mode}"]`).textContent.trim(),
+            checked: document.getElementById('nexus').shadowRoot.querySelector(`#settings sl-switch[data-frame-toggle="${mode}"]`).checked,
+            disabled: document.getElementById('nexus').shadowRoot.querySelector(`#settings sl-color-picker[data-frame-color="${mode}"]`).disabled,
+            preview: document.getElementById('nexus').shadowRoot.querySelector(`#settings [data-frame-preview="${mode}"]`).textContent.trim(),
           },
         ]),
       ),

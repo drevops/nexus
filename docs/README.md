@@ -45,3 +45,4 @@ This manual covers everything you can do in Nexus, from opening your first diagr
 - [Settings](settings.md)
 - [Keyboard shortcuts](keyboard-shortcuts.md)
 - [Privacy and security](privacy-and-security.md)
+- [Embed Nexus in a page](embedding.md)

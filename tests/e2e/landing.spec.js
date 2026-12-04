@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { entityCount, loadExample, boxesOverlap, openBeforeAppStarts, openFrom } from './helpers.js';
+import { entityCount, loadExample, boxesOverlap, openFrom } from './helpers.js';
 
 test.describe('Landing', { tag: '@runner-1' }, () => {
   function boxesOf(page, selectors) {
@@ -17,65 +17,15 @@ test.describe('Landing', { tag: '@runner-1' }, () => {
     await page.goto('/index.html');
   });
 
-  test('draws the landing before the diagram libraries load and keeps it inert until the app starts', async ({ page }) => {
-    const start = await openBeforeAppStarts(page);
+  test('draws the landing once the app starts and enables it', async ({ page }) => {
     const landing = page.locator('#landing');
 
     await expect(landing).toHaveAttribute('data-drawn', '');
-    expect(await page.evaluate(() => Boolean(customElements.get('sl-button')))).toBe(true);
-    await expect(page.locator('#folder-btn')).toBeVisible();
-    await expect(page.locator('.landing__mark svg.icon--nexus')).toBeVisible();
-    await expect(landing).toHaveAttribute('aria-busy', 'true');
-    expect(await landing.evaluate((element) => element.inert)).toBe(true);
-    await expect(page.locator('.landing__corner')).toBeHidden();
-    expect(await page.evaluate(() => typeof window.cytoscape)).toBe('undefined');
-
-    start();
-
     await expect(landing).not.toHaveAttribute('aria-busy');
     expect(await landing.evaluate((element) => element.inert)).toBe(false);
-    await expect(page.locator('#landing-theme')).toBeVisible();
-  });
-
-  test('shows the card only once it is drawn and never moves it while the app starts', async ({ page }) => {
-    const parts = [
-      '.landing__card',
-      '.landing__header',
-      '#dropzone',
-      '#folder-btn',
-      '#landing-open',
-      '#new-btn',
-      '#landing-ai',
-      '#template-list',
-      '.landing__more',
-    ];
-    let release;
-    const held = new Promise((resolve) => {
-      release = resolve;
-    });
-
-    await page.route('**/src/boot.js', async (route) => {
-      await held;
-      await route.continue();
-    });
-
-    const start = await openBeforeAppStarts(page);
-    const card = page.locator('.landing__card');
-
-    await page.locator('.landing__more').waitFor({ state: 'attached' });
-    await expect(card).toBeHidden();
-    await expect(page.locator('.template-row')).toHaveCount(0);
-
-    release();
-
-    await expect(card).toBeVisible();
+    await expect(page.locator('#folder-btn')).toBeVisible();
+    await expect(page.locator('.landing__mark svg.icon--nexus')).toBeVisible();
     await expect(page.locator('.template-row')).toHaveCount(5);
-    const drawn = await boxesOf(page, parts);
-
-    start();
-
-    await expect(page.locator('#landing')).not.toHaveAttribute('aria-busy');
-    expect(await boxesOf(page, parts)).toEqual(drawn);
   });
 
   test('draws the card as a plain element, so its frame needs no component to load', async ({ page }) => {
@@ -230,11 +180,13 @@ test.describe('Landing', { tag: '@runner-1' }, () => {
   }
 
   test('keeps keyboard focus on the landing screen while it is open', async ({ page }) => {
-    const focusedId = () => page.evaluate(() => document.activeElement.id);
+    const focusedId = () => page.evaluate(() => document.getElementById('nexus').shadowRoot.activeElement?.id);
 
     // A Shoelace control takes focus only once it renders its inner control.
     await page.waitForFunction(() =>
-      ['diagram-title', 'landing-theme', 'folder-btn'].every((id) => document.getElementById(id).shadowRoot?.querySelector('input, button')),
+      ['diagram-title', 'landing-theme', 'folder-btn'].every((id) =>
+        document.getElementById('nexus').shadowRoot.getElementById(id).shadowRoot?.querySelector('input, button'),
+      ),
     );
     await page.keyboard.press('Tab');
     expect(await focusedId()).toBe('landing-theme');

@@ -6,7 +6,7 @@ test.describe('Find entity', { tag: '@runner-1' }, () => {
   // their border colours and their inner corner radii.
   function findControl(page) {
     return page.evaluate(() => {
-      const part = (id) => document.getElementById(id).shadowRoot.querySelector('[part~="base"]');
+      const part = (id) => document.getElementById('nexus').shadowRoot.getElementById(id).shadowRoot.querySelector('[part~="base"]');
       const box = (element) => {
         const rect = element.getBoundingClientRect();
 
@@ -21,7 +21,7 @@ test.describe('Find entity', { tag: '@runner-1' }, () => {
         fieldBorder: field.borderTopColor,
         buttonBorder: button.borderTopColor,
         innerRadii: [field.borderTopRightRadius, field.borderBottomRightRadius, button.borderTopLeftRadius, button.borderBottomLeftRadius],
-        group: document.getElementById('search').parentElement.getAttribute('role'),
+        group: document.getElementById('nexus').shadowRoot.getElementById('search').parentElement.getAttribute('role'),
       };
     });
   }
@@ -36,7 +36,7 @@ test.describe('Find entity', { tag: '@runner-1' }, () => {
 
       if (theme === 'dark') {
         await page.click('#theme-toggle');
-        await expect(page.locator('html')).toHaveClass(/sl-theme-dark/);
+        await expect(page.locator('.nexus-app')).toHaveClass(/sl-theme-dark/);
       }
 
       // Shoelace animates border colours, so they match only once the theme
@@ -98,7 +98,7 @@ test.describe('Find entity', { tag: '@runner-1' }, () => {
       const fields = cy.nodes('[group="field"]').filter((field) => field.data('entity') === entityId);
       const rendered = cy.getElementById(entityId).union(fields).filter(':visible').renderedBoundingBox();
       const box = { x1: canvas.left + rendered.x1, y1: canvas.top + rendered.y1, x2: canvas.left + rendered.x2, y2: canvas.top + rendered.y2 };
-      const panels = [...document.querySelectorAll('.stage__canvas > .panel')].map((panel) => panel.getBoundingClientRect());
+      const panels = [...document.getElementById('nexus').shadowRoot.querySelectorAll('.stage__canvas > .panel')].map((panel) => panel.getBoundingClientRect());
       const overlaps = (rect) => box.x1 < rect.right && rect.left < box.x2 && box.y1 < rect.bottom && rect.top < box.y2;
 
       return {

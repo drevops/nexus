@@ -108,6 +108,38 @@ test('builds only a tagged commit on the default branch', () => {
   assert.ok(onDefault < steps.findIndex((step) => step.name === 'Assemble static site'), 'the site is assembled before the tag is checked');
 });
 
+test('installs the dependencies before assembling the site, which builds the embed', async (t) => {
+  for (const [name, file, job] of dataProviderAssemblingJobs()) {
+    await t.test(name, () => {
+      const steps = WORKFLOWS.find((entry) => entry.name === file).workflow.jobs[job].steps;
+      const setup = steps.findIndex((step) => String(step.uses).startsWith('actions/setup-node@'));
+      const install = steps.findIndex((step) => step.run === 'npm ci --ignore-scripts');
+      const assemble = steps.findIndex((step) => step.run === 'npm run assemble');
+
+      assert.ok(setup > -1 && setup < install && install < assemble, 'Node.js is set up and the dependencies installed before the site is assembled');
+      assert.equal(steps[setup].with['node-version'], '${{ env.NODE_VERSION }}');
+    });
+  }
+});
+
+function dataProviderAssemblingJobs() {
+  return [
+    ['the deploy', 'test-nodejs.yml', 'deploy'],
+    ['the release build', 'release.yml', 'build'],
+  ];
+}
+
+test('builds the release with no dependency cache from the stamped source', () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
+  const setup = steps.find((step) => String(step.uses).startsWith('actions/setup-node@'));
+  const stamp = steps.findIndex((step) => step.name === 'Stamp the release version');
+  const assemble = steps.findIndex((step) => step.run === 'npm run assemble');
+
+  assert.equal(setup.with.cache, undefined);
+  assert.ok(stamp > -1, 'the release version is not stamped');
+  assert.ok(stamp < assemble, 'the site is built before the version is stamped');
+});
+
 test('writes and checks the checksums of the release files before attesting them', () => {
   const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
   const write = steps.findIndex((step) => step.name === 'Write the checksums of the release files');

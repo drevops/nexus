@@ -2,62 +2,29 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { join } from 'node:path';
 import { TEMPLATES, templatePath } from '../../src/templates.js';
 import { SKILL_PATH, skillUrl } from '../../src/agent-skill.js';
 import { MANUAL_PAGES } from '../../src/manual.js';
+import { BUILD_DIR, BUILD_FILES } from '../../scripts/lib/build.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SITE = join(ROOT, '_site');
-
-// Local paths an HTML page loads: src and href values, plus the './' strings
-// in its import map and inline module imports.
-function localReferences(html) {
-  const matches = [...html.matchAll(/(?:src|href)="([^"]+)"|["'](\.\/[^"']+)["']/g)];
-
-  return matches
-    .map((match) => match[1] ?? match[2])
-    .filter((ref) => !/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(ref))
-    .map((ref) => ref.split(/[?#]/)[0]);
-}
-
-// Relative specifiers of static imports, re-exports and dynamic imports.
-function relativeImports(source) {
-  const matches = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.\.?\/[^"']+)["']/g)];
-
-  return matches.map((match) => match[1].split(/[?#]/)[0]);
-}
 
 before(() => {
   execFileSync('npm', ['run', '--silent', 'assemble'], { cwd: ROOT });
 });
 
-test('ships every file index.html loads', () => {
-  const refs = localReferences(readFileSync(join(SITE, 'index.html'), 'utf8'));
+test('ships every file index.html loads, which is the built app and its icon', () => {
+  const refs = [...readFileSync(join(SITE, 'index.html'), 'utf8').matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
 
-  assert.ok(refs.includes('src/app.js'));
-  assert.ok(refs.includes('./assets/vendor/preact.module.js'));
-  assert.ok(refs.includes('assets/favicon.svg'));
+  assert.deepEqual(refs.sort(), ['assets/favicon.svg', ...BUILD_FILES.map((file) => BUILD_DIR + '/' + file)].sort());
+  refs.forEach((ref) => assert.ok(existsSync(join(SITE, ref)), ref + ' is missing from _site'));
+});
 
-  const pending = refs.map((ref) => join(SITE, ref));
-  const shipped = new Set();
-
-  while (pending.length > 0) {
-    const file = pending.pop();
-
-    if (shipped.has(file)) {
-      continue;
-    }
-
-    assert.ok(file.startsWith(SITE + sep) && existsSync(file), relative(SITE, file) + ' is missing from _site');
-    shipped.add(file);
-
-    if (file.endsWith('.js')) {
-      pending.push(...relativeImports(readFileSync(file, 'utf8')).map((spec) => join(dirname(file), spec)));
-    }
-  }
-
-  assert.ok(shipped.has(join(SITE, 'src', 'parser.js')));
+test('ships no source or vendored file, since the build bundles them', () => {
+  assert.equal(existsSync(join(SITE, 'src')), false);
+  assert.equal(existsSync(join(SITE, 'assets', 'vendor')), false);
 });
 
 test('ships the document schema at the path its id names', () => {

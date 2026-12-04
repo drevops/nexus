@@ -242,11 +242,17 @@ test.describe('Display switches', { tag: '@runner-2' }, () => {
   test('puts the display controls at the left end of the status bar', async ({ page }) => {
     await loadExample(page);
 
-    const parts = await page.evaluate(() => [...document.querySelector('#statusbar').children].map((el) => el.id || el.className));
+    const parts = await page.evaluate(() =>
+      [...document.getElementById('nexus').shadowRoot.querySelector('#statusbar').children].map((el) => el.id || el.className),
+    );
     expect(parts).toEqual(['statusbar__display', 'explore-bar', 'statusbar-hint', 'statusbar__zoom']);
 
     const controls = await page.evaluate(() =>
-      [...document.querySelectorAll('.statusbar__display > *')].map((el) => [el.tagName.toLowerCase(), el.id || el.className, el.dataset.shortcut]),
+      [...document.getElementById('nexus').shadowRoot.querySelectorAll('.statusbar__display > *')].map((el) => [
+        el.tagName.toLowerCase(),
+        el.id || el.className,
+        el.dataset.shortcut,
+      ]),
     );
     expect(controls).toEqual([
       ['sl-button-group', 'detail-levels', 'F'],

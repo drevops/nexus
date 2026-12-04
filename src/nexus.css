@@ -1,0 +1,5 @@
+/* The stylesheet the build bundles into dist/nexus.css. */
+
+@import '../assets/vendor/shoelace/themes/light.css';
+@import '../assets/vendor/shoelace/themes/dark.css';
+@import './styles.css';

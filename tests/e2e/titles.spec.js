@@ -37,7 +37,7 @@ test.describe('Titles', { tag: '@runner-1' }, () => {
       };
       const titled = (element) => !!element.getAttribute('title') || (/^(INPUT|SELECT|TEXTAREA)$/.test(element.tagName) && !!element.closest('label[title]'));
 
-      return [...document.querySelectorAll(selector)]
+      return [...document.getElementById('nexus').shadowRoot.querySelectorAll(selector)]
         .filter((element) => shown(element) && !titled(element))
         .map((element) => element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + ' "' + (element.textContent || '').trim().slice(0, 30) + '"');
     });

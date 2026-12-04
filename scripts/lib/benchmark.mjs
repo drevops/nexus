@@ -9,12 +9,14 @@
  * more than the threshold and the minimum difference.
  */
 
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 // The folders whose size is reported as the bytes the app ships.
-export const SHIPPED_PATHS = Object.freeze(['src', 'assets/vendor']);
+// The folders a page loads its code from: the build, or the source of a copy
+// from before the app had a build.
+export const SHIPPED_PATHS = Object.freeze({ built: Object.freeze(['dist']), unbuilt: Object.freeze(['src', 'assets/vendor']) });
 
 export const DEFAULTS = Object.freeze({ baseRef: null, runs: 5, throttle: 4, threshold: 15, minDiff: 10, out: '.artifacts/benchmark' });
 
@@ -73,11 +75,14 @@ export function sampleOrder(runs, sides) {
 }
 
 /**
- * The total size of the files under SHIPPED_PATHS in a copy of the app. A
- * path the copy doesn't have counts as 0.
+ * The total size of the files under SHIPPED_PATHS in a copy of the app: the
+ * built paths when the copy has a build, the unbuilt ones otherwise. A path
+ * the copy doesn't have counts as 0.
  */
 export function shippedBytes(root) {
-  return SHIPPED_PATHS.reduce((total, path) => {
+  const paths = existsSync(join(root, SHIPPED_PATHS.built[0])) ? SHIPPED_PATHS.built : SHIPPED_PATHS.unbuilt;
+
+  return paths.reduce((total, path) => {
     let names;
 
     try {

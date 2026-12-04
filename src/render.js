@@ -54,7 +54,7 @@ import { HOVER_DELAY, hoverNeighbourhood, readHoverSettings } from './hover-high
 import { EXPLORE_DEFAULTS, exploreEntities, readExplore } from './explore.js';
 import { SYMBOLS, customTypeList, isHexColor, isSymbol, isTypeName, symbolSvg, typeColors, typeSymbols } from './type-styles.js';
 import { blendColors, textOn } from './text-contrast.js';
-import { $ } from './dom.js';
+import { $, appElement, queryAll } from './dom.js';
 
 const FALLBACK_COLOR = '#eceff3';
 const FALLBACK_SYMBOL = 'rounded';
@@ -477,7 +477,7 @@ function buildElements(model) {
 }
 
 function themeColors() {
-  const dark = document.documentElement.classList.contains('sl-theme-dark');
+  const dark = appElement().classList.contains('sl-theme-dark');
   if (dark) {
     return {
       text: '#e4e7ec',
@@ -1250,7 +1250,7 @@ function buildController(model, options = {}) {
   // coordinates. Docked panels sit beside the canvas, so they don't count.
   function openArea() {
     const box = cy.container().getBoundingClientRect();
-    const panels = [...document.querySelectorAll('.stage__canvas > .panel')].map((panel) => {
+    const panels = [...queryAll('.stage__canvas > .panel')].map((panel) => {
       const rect = panel.getBoundingClientRect();
 
       return { x1: rect.left - box.left, y1: rect.top - box.top, x2: rect.right - box.left, y2: rect.bottom - box.top };

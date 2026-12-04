@@ -67,7 +67,7 @@ import {
   openHelp,
   PANEL_ORDER,
 } from './store.js';
-import { $ } from './dom.js';
+import { $, appElement, query } from './dom.js';
 
 const html = htmBase.bind(h);
 
@@ -205,6 +205,20 @@ function highlightDrop(side) {
   stage.classList.toggle('drop-right', side === 'right');
 }
 
+// Calls `move` on each mouse move until the button is released, then `up`.
+// Cytoscape's listener on the app's shadow root stops a mousemove while it
+// takes the press for its own, so these capture on the document, ahead of it.
+function followPointer(move, up = () => {}) {
+  function end(e) {
+    document.removeEventListener('mousemove', move, true);
+    document.removeEventListener('mouseup', end, true);
+    up(e);
+  }
+
+  document.addEventListener('mousemove', move, true);
+  document.addEventListener('mouseup', end, true);
+}
+
 // Moves a docked panel up or down its rail, or to the other rail. Over the
 // canvas the panel stays where it last was, so it never undocks.
 function startDockDrag(id, evt) {
@@ -218,16 +232,13 @@ function startDockDrag(id, evt) {
   }
 
   function up() {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
-    document.body.classList.remove('is-dragging-panel');
+    appElement().classList.remove('is-dragging-panel');
     setDragging(null);
   }
 
   setDragging(id);
-  document.body.classList.add('is-dragging-panel');
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
+  appElement().classList.add('is-dragging-panel');
+  followPointer(move, up);
   evt.preventDefault();
 }
 
@@ -258,8 +269,6 @@ function startDrag(id, evt, el) {
   }
 
   function up(e) {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
     highlightDrop(null);
     const side = sideAt(e.clientX);
     if (side) {
@@ -267,8 +276,7 @@ function startDrag(id, evt, el) {
     }
   }
 
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
+  followPointer(move, up);
   evt.preventDefault();
 }
 
@@ -287,17 +295,7 @@ function startResize(side, evt) {
   const startX = evt.clientX;
   const startW = dock.getBoundingClientRect().width;
 
-  function move(e) {
-    setDockWidth(side, startW + (side === 'left' ? e.clientX - startX : startX - e.clientX));
-  }
-
-  function up() {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
-  }
-
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
+  followPointer((e) => setDockWidth(side, startW + (side === 'left' ? e.clientX - startX : startX - e.clientX)));
   evt.preventDefault();
 }
 
@@ -321,17 +319,7 @@ function startVResize(id, evt, el) {
   const startH = el.getBoundingClientRect().height;
   const maxH = Math.min(contentHeight(el), dockHeight(el));
 
-  function move(e) {
-    setPanelHeight(id, startH + (e.clientY - startY), maxH);
-  }
-
-  function up() {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
-  }
-
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
+  followPointer((e) => setPanelHeight(id, startH + (e.clientY - startY), maxH));
   evt.preventDefault();
   evt.stopPropagation();
 }
@@ -351,16 +339,13 @@ function startPanelResize(id, handle, evt, el) {
   }
 
   function up() {
-    document.removeEventListener('mousemove', move);
-    document.removeEventListener('mouseup', up);
-    document.body.classList.remove('is-resizing-panel');
-    document.body.style.removeProperty('--resize-cursor');
+    appElement().classList.remove('is-resizing-panel');
+    appElement().style.removeProperty('--resize-cursor');
   }
 
-  document.body.style.setProperty('--resize-cursor', getComputedStyle(evt.currentTarget).cursor);
-  document.body.classList.add('is-resizing-panel');
-  document.addEventListener('mousemove', move);
-  document.addEventListener('mouseup', up);
+  appElement().style.setProperty('--resize-cursor', getComputedStyle(evt.currentTarget).cursor);
+  appElement().classList.add('is-resizing-panel');
+  followPointer(move, up);
   evt.preventDefault();
 }
 
@@ -1947,7 +1932,7 @@ function SettingsBody({ dialog }) {
 
 // The badge counts every problem and takes the colour of the worst.
 function syncChecksBadge() {
-  const badge = document.querySelector('#checks-toggle .checks-badge');
+  const badge = query('#checks-toggle .checks-badge');
 
   if (!badge) {
     return;

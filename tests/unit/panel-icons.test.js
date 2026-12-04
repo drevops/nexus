@@ -6,13 +6,13 @@ import { PANEL_ICONS } from '../../src/panel-icons.js';
 import { PANEL_ORDER } from '../../src/store.js';
 import { hasIcon } from '../../src/icons.js';
 
-const INDEX = readFileSync(join(import.meta.dirname, '..', '..', 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(import.meta.dirname, '..', '..', 'src', 'app.html'), 'utf8');
 
 // Returns the data-icon of the 1 element whose opening tag carries the given
 // attribute, such as 'id="about-toggle"' or 'value="link"'. A menu item
 // carries its icon on the prefix span that starts its content.
 function iconOf(attribute) {
-  const tags = [...INDEX.matchAll(/<[a-z-]+\b[^>]*>(?:<span slot="prefix"[^>]*>)?/g)].map((match) => match[0]).filter((tag) => tag.includes(' ' + attribute));
+  const tags = [...MARKUP.matchAll(/<[a-z-]+\b[^>]*>(?:<span slot="prefix"[^>]*>)?/g)].map((match) => match[0]).filter((tag) => tag.includes(' ' + attribute));
 
   assert.equal(tags.length, 1, attribute);
 
@@ -20,7 +20,7 @@ function iconOf(attribute) {
 }
 
 function dialogIcon(id) {
-  const dialog = INDEX.match(new RegExp('<sl-dialog id="' + id + '"[^>]*>\\s*(<span slot="label"[^>]*>)'));
+  const dialog = MARKUP.match(new RegExp('<sl-dialog id="' + id + '"[^>]*>\\s*(<span slot="label"[^>]*>)'));
 
   assert.ok(dialog, id);
 
@@ -83,7 +83,7 @@ test('gives the About dialog the Nexus mark', () => {
 });
 
 test('labels every dialog in its header slot', () => {
-  const dialogs = [...INDEX.matchAll(/<sl-dialog id="([^"]+)"([^>]*)>/g)];
+  const dialogs = [...MARKUP.matchAll(/<sl-dialog id="([^"]+)"([^>]*)>/g)];
 
   assert.deepEqual(
     dialogs.map((match) => match[1]),

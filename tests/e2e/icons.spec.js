@@ -15,7 +15,7 @@ test.describe('Icons', { tag: '@runner-2' }, () => {
 
   test('renders a non-empty glyph for every toolbar, status bar and landing icon', async ({ page }) => {
     const empty = await page.evaluate(() =>
-      [...document.querySelectorAll('.toolbar [data-icon], .statusbar [data-icon], .landing [data-icon]')]
+      [...document.getElementById('nexus').shadowRoot.querySelectorAll('.toolbar [data-icon], .statusbar [data-icon], .landing [data-icon]')]
         .filter((el) => {
           const svg = el.querySelector('svg.icon');
           return !svg || svg.children.length === 0;

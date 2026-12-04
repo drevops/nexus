@@ -8,7 +8,7 @@ import { ANNOTATION_FILES, ANNOTATION_KINDS, NOTE_KIND, applyAnnotations } from 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SOURCE = readFileSync(join(ROOT, 'src', 'annotations.js'), 'utf8');
 const DOCS = readFileSync(join(ROOT, 'docs', 'annotations.md'), 'utf8');
-const INDEX = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const MARKUP = readFileSync(join(ROOT, 'src', 'app.html'), 'utf8');
 const DOCS_URL = 'https://github.com/drevops/nexus/blob/main/docs/annotations.md';
 
 // The manual writes a key under the object that holds it, such as
@@ -156,8 +156,8 @@ function dataProviderOverlayDocs() {
 }
 
 test('links the landing note to the annotation overlay documentation', () => {
-  const note = INDEX.match(/<p class="landing__note">([\s\S]*?)<\/p>/);
-  assert.ok(note, 'index.html has no landing note');
+  const note = MARKUP.match(/<p class="landing__note">([\s\S]*?)<\/p>/);
+  assert.ok(note, 'src/app.html has no landing note');
 
   const link = note[1].match(/<a ([^>]*)><code>annotations\.yml<\/code><\/a>/);
   assert.ok(link, 'the landing note does not link annotations.yml');

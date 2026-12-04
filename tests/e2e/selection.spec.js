@@ -33,7 +33,7 @@ test.describe('Selection', { tag: '@runner-1' }, () => {
             const bounds = ele.renderedBoundingBox();
             return x > bounds.x1 - 6 && x < bounds.x2 + 6 && y > bounds.y1 - 6 && y < bounds.y2 + 6;
           });
-          const top = document.elementFromPoint(box.left + x, box.top + y);
+          const top = document.getElementById('nexus').shadowRoot.elementFromPoint(box.left + x, box.top + y);
 
           if (!hit && top && top.closest('canvas') && cy.container().contains(top) && canvas) {
             return { x: box.left + x, y: box.top + y };

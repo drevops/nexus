@@ -303,7 +303,7 @@ test.describe('Save', { tag: '@runner-1' }, () => {
       const item = document.createElement('sl-menu-item');
       item.setAttribute('value', 'pdf');
       item.textContent = 'PDF';
-      document.getElementById('save-menu').append(item);
+      document.getElementById('nexus').shadowRoot.getElementById('save-menu').append(item);
     });
 
     await page.click('#save-choose');

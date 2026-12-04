@@ -6,10 +6,11 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dirname, '..', '..');
 const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
 
-// Every 'export const NAME = ...' line the workflow writes over an assembled
-// module, with the module's path relative to the repository root.
+// Every 'export const NAME = ...' line the workflow writes over a source
+// module before the build, with the module's path relative to the repository
+// root.
 function stamps(workflow) {
-  return [...workflow.matchAll(/export const (\w+) = [^\n]*>\s*_site\/(\S+)/g)].map((match) => ({ name: match[1], path: match[2] }));
+  return [...workflow.matchAll(/export const (\w+) = [^\n]*>\s*(src\/\S+)/g)].map((match) => ({ name: match[1], path: match[2] }));
 }
 
 test('stamps the version', () => {

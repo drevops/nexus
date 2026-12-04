@@ -411,8 +411,21 @@ test('counts the bytes of the shipped folders only', (t) => {
   writeFileSync(join(dir, 'assets', 'vendor', 'lib.js'), 'x'.repeat(100));
   writeFileSync(join(dir, 'tests', 'ignored.js'), 'x'.repeat(1000));
 
-  assert.deepEqual(SHIPPED_PATHS, ['src', 'assets/vendor']);
+  assert.deepEqual(SHIPPED_PATHS, { built: ['dist'], unbuilt: ['src', 'assets/vendor'] });
   assert.equal(shippedBytes(dir), 115);
+});
+
+test('counts only the build in a copy that has one', (t) => {
+  const dir = join(ROOT, '.artifacts', 'tmp', 'benchmark-built-' + process.pid);
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'dist'), { recursive: true });
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  writeFileSync(join(dir, 'dist', 'nexus.js'), 'x'.repeat(40));
+  writeFileSync(join(dir, 'dist', 'nexus.css'), 'x'.repeat(2));
+  writeFileSync(join(dir, 'src', 'app.js'), 'x'.repeat(1000));
+
+  assert.equal(shippedBytes(dir), 42);
 });
 
 test('counts a missing shipped folder as 0 bytes', (t) => {

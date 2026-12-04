@@ -21,6 +21,7 @@ const BASE_URL = 'http://127.0.0.1:' + process.env.NEXUS_E2E_PORT;
 
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/e2e/global-setup.mjs',
   timeout: 30000,
   fullyParallel: false,
   workers: 1,
