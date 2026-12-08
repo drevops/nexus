@@ -48,13 +48,13 @@
         "eslint-config-prettier": "^10.1.9",
         "fast-check": "^4.11.0",
         "globals": "^17.15.0",
-        "marked": "^18.3.0",
+        "marked": "^18.4.0",
         "prettier": "^3.10.1"
     },
     "overrides": {
         "test-exclude": {
             "glob": "^14.0.7",
-            "minimatch": "^11.0.9"
+            "minimatch": "^11.0.10"
         }
     },
     "prettier": {
