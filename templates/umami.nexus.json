@@ -1,6 +1,6 @@
 {
   "nexus": 1,
-  "title": "Umami 11.4.14",
+  "title": "Umami 12.0.0",
   "colors": {},
   "symbols": {},
   "customTypes": [],
@@ -103,19 +103,6 @@
           "hidden": false,
           "description": "Enter a comma-separated list. For example: Vegetarian, Chocolate brownies, Appetizers",
           "translatable": false
-        },
-        {
-          "name": "layout_builder__layout",
-          "label": "Layout",
-          "fieldType": "layout_section",
-          "kind": "single",
-          "cardinality": 1,
-          "required": false,
-          "note": "",
-          "targetType": null,
-          "targetBundles": [],
-          "hidden": false,
-          "translatable": false
         }
       ]
     },
@@ -186,19 +173,6 @@
           "targetBundles": [],
           "hidden": false,
           "translatable": true
-        },
-        {
-          "name": "layout_builder__layout",
-          "label": "Layout",
-          "fieldType": "layout_section",
-          "kind": "single",
-          "cardinality": 1,
-          "required": false,
-          "note": "",
-          "targetType": null,
-          "targetBundles": [],
-          "hidden": false,
-          "translatable": false
         }
       ]
     },
@@ -409,19 +383,6 @@
           ],
           "hidden": false,
           "description": "Enter a comma-separated list. For example: Vegetarian, Chocolate brownies, Appetizers",
-          "translatable": false
-        },
-        {
-          "name": "layout_builder__layout",
-          "label": "Layout",
-          "fieldType": "layout_section",
-          "kind": "single",
-          "cardinality": 1,
-          "required": false,
-          "note": "",
-          "targetType": null,
-          "targetBundles": [],
-          "hidden": false,
           "translatable": false
         }
       ]
