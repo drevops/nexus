@@ -18,17 +18,17 @@ export const TEMPLATES = [
   {
     id: 'drupal-cms',
     label: 'Drupal CMS',
-    version: '2.2.10',
+    version: '2.3.0',
     summary: 'Byte site template: blog, pages, media',
     icon: 'droplet',
     color: '#0678be',
     counts: { node: 2, taxonomy_term: 1, media: 5, user: 1 },
-    size: 19230,
+    size: 19229,
     sources: [
       {
         name: 'Drupal core',
         repo: 'https://git.drupalcode.org/project/drupal.git',
-        ref: '11.4.14',
+        ref: '12.0.0',
         paths: [
           'core/recipes/document_media_type/config',
           'core/recipes/image_media_type/config',
@@ -40,7 +40,7 @@ export const TEMPLATES = [
       {
         name: 'Drupal CMS',
         repo: 'https://git.drupalcode.org/project/drupal_cms.git',
-        ref: '2.2.10',
+        ref: '2.3.0',
         paths: ['recipes/drupal_cms_site_template_base/config', 'recipes/drupal_cms_forms/config', 'recipes/drupal_cms_search/config'],
       },
       {
