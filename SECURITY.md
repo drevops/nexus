@@ -11,7 +11,7 @@ Security fixes go into the newest release only, prereleases included. https://ne
 Report the vulnerability privately, because a public issue exposes it before a fix ships. Use 1 of these channels:
 
 - On the repository's **Security** tab, click **Report a vulnerability**.
-- Email the details to [alex@drevops.com](mailto:alex@drevops.com).
+- Email the details to [security@drevops.com](mailto:security@drevops.com).
 
 Include these details in your report:
 
