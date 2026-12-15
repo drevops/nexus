@@ -185,8 +185,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           publish-dir: _site
-          production-branch: main
-          alias: ${{ github.event_name == 'pull_request' && format('deploy-preview-{0}', github.event.pull_request.number) || '' }}
+          production-deploy: false
+          alias: ${{ github.event_name == 'pull_request' && format('deploy-preview-{0}', github.event.pull_request.number) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main') || '' }}
           deploy-message: 'Deploy from GitHub Actions'
           enable-pull-request-comment: true
           overwrites-pull-request-comment: true

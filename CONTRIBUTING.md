@@ -11,7 +11,7 @@ Nexus is ES modules in `src/` plus vendored libraries under `assets/vendor/`, wh
 
 Set `PORT` to serve on another port, for example `PORT=8001 npm start`. After you change a file in `src/`, run `npm run build` and reload the page.
 
-To try the latest code merged into `main` without a local setup, open the [development version](https://drevops-nexus.netlify.app) (see [Previews on Netlify](#previews-on-netlify)).
+To try the latest code merged into `main` without a local setup, open the [development version](https://main--drevops-nexus.netlify.app) (see [Previews on Netlify](#previews-on-netlify)).
 
 ## Host your own copy
 
@@ -230,9 +230,9 @@ To move a library to a new version:
 Once the repository settings below are in place, every pull request from a branch of this repository gets a live preview, so you can click through a change before it merges. The `Deploy to Netlify` job in `.github/workflows/test-nodejs.yml` waits for every other job in that workflow, so it runs only once linting, the unit tests on each Node version and the end-to-end suite have all passed. It builds `_site/` with `npm run assemble`, the same step a release uses, then uploads it to the Netlify project:
 
 - A pull request deploys to its own address, `https://deploy-preview-<number>--drevops-nexus.netlify.app`, and the job posts that link as a comment on the pull request. Later pushes update the same address and the same comment.
-- A push to `main` deploys to the project's main address, `https://drevops-nexus.netlify.app`, so it always shows the latest merged code.
+- A push to `main` deploys to the `main` alias address, `https://main--drevops-nexus.netlify.app`, so it always shows the latest merged code.
 
-Scheduled runs never deploy. Pull requests from forks don't either, because GitHub doesn't pass repository secrets to them. A manual run from the Actions tab does deploy: from `main` to the main address, and from any other branch to a one-off draft address that the job prints in its log. To see exactly what gets published, run `npm run assemble` and look in `_site/`.
+Scheduled runs never deploy. Pull requests from forks don't either, because GitHub doesn't pass repository secrets to them. A manual run from the Actions tab does deploy, to a one-off draft address that the job prints in its log. To see exactly what gets published, run `npm run assemble` and look in `_site/`.
 
 A new push to a pull request cancels the run it replaces, so an older build can't overwrite a newer preview. Pushes and manual runs on `main` wait for each other instead, so the newest commit always deploys last.
 
