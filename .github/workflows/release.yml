@@ -65,13 +65,15 @@ jobs:
       - name: Assemble static site
         run: npm run assemble
 
+      # Packs the top-level entries by name, not '.', because PHP's PharData,
+      # which Composer extracts tar dists with, fails on a './' entry.
       - name: Package the site
         env:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir release
           (cd _site && find . -type f -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum) > release/checksums.txt
-          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "release/nexus-${TAG}.tar.gz" -C _site .
+          (cd _site && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort | tar --sort=name --owner=0 --group=0 --numeric-owner -czf "../release/nexus-${TAG}.tar.gz" --verbatim-files-from -T -)
 
       - name: Write the checksums of the release files
         working-directory: release

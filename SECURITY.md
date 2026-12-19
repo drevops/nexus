@@ -48,9 +48,9 @@ To check a file that https://nexus.drevops.com serves, download `checksums.txt` 
 
 ```bash
 gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
-curl -sSO https://nexus.drevops.com/src/app.js
-grep '  src/app.js$' checksums.txt
-shasum -a 256 app.js
+curl -sSO https://nexus.drevops.com/dist/nexus.js
+grep '  dist/nexus.js$' checksums.txt
+shasum -a 256 nexus.js
 ```
 
 The 2 checksums match when the served file is the released one.
