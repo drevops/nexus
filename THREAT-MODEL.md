@@ -38,7 +38,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 - V1 A finding names the input, the principal that supplies it and the path from where the app or workflow reads it to the sink. The input is a document, link fragment, config file, CSV, pasted text, mount option, stored setting, workflow event or upstream tag. The sink is an `innerHTML`, attribute or URL write, an exported file or the step that holds a token.
 - V2 (assumed) A browser finding reproduces under the Content Security Policy of `index.html`. A finding that needs a weaker policy, such as a host page's own, says so.
 - V3 `npm run test-unit` runs the security checks in `tests/unit/`: `security.test.js`, `rich-text.test.js`, `note-markdown.test.js`, `type-styles.test.js`, `doc-link.test.js`, `csv.test.js`, `html-report.test.js`, `mount-options.test.js`, `vendor.test.js` and `workflows.test.js`.
-- V4 `npm run test-e2e` runs `tests/e2e/security.spec.js`, which opens hostile documents, links, pasted replies, stored settings and Notes under the CSP and fails on any violation.
+- V4 `npm run test-e2e` runs `tests/e2e/security.spec.js`, which opens hostile documents, links, pasted replies, stored settings and Notes. The main flows, type style, rich text and Note tests also fail on any CSP violation the page records; the stored settings tests check only what is drawn.
 - V5 `npm start` serves the built app at http://127.0.0.1:8000 for a manual reproduction. `tests/fixtures/` and `tests/e2e/fixtures/` hold example documents and config folders. `npm run check-vendor` compares the vendored libraries with their npm packages.
 
 ## Surfaces
@@ -47,7 +47,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 - reached by: P1, P5
 - input: a `.nexus.json` file from the Open picker or the dropzone, a document compared with the open one, the `#doc=` and `focus=` parameters of the page's fragment and text pasted into the Create with AI dialog.
 - invariants:
-  - I1 A link's document is decoded from base64url and inflated with `DecompressionStream('deflate')`, whose Adler-32 checksum rejects altered data. Inflation stops past `MAX_DOCUMENT_BYTES` (5 MiB), and the result is decoded as strict UTF-8 and parsed with `JSON.parse`. Every failure becomes 1 error. Enforced: `src/doc-link.js` `decodeDocument`.
+  - I1 A link's document is decoded from base64url and inflated with `DecompressionStream('deflate')`, whose Adler-32 checksum rejects data damaged in transit. The checksum doesn't authenticate the link, so the decoded document stays P1 input. Inflation stops past `MAX_DOCUMENT_BYTES` (5 MiB), and the result is decoded as strict UTF-8 and parsed with `JSON.parse`. Every failure becomes 1 error. Enforced: `src/doc-link.js` `decodeDocument`.
   - I2 Only a mount with `ownsPage: true` reads the address fragment and follows `hashchange`. Enforced: `src/app.js` `startApp`, `src/nexus.js` `start`.
   - I3 Links, files, pasted replies, CSVs and templates all open through 1 path. That path rejects a document that isn't an object with an `entities` array. Enforced: `src/app.js` `showDocument`, `src/document.js` `documentToModel`.
   - I4 A pasted reply is read only with `JSON.parse`, from the first fenced block or the whole text. Enforced: `src/agent-skill.js` `pastedDocument`.
@@ -114,5 +114,5 @@ The drevops maintainers operate the repository, the releases and the site (assum
 
 ## Global invariants
 - G1 `index.html` sets a Content Security Policy `<meta>` before any script. Scripts load only from the page's origin or match the `sha256-` hash of the inline mount call. Requests go only to the page's origin and `data:`, with `object-src 'none'`, `base-uri 'self'` and `form-action 'none'`. Enforced: `index.html`; `tests/unit/security.test.js`.
-- G2 Code under `src/` evaluates no strings and imports no absolute script URL. Its only network channel is `fetch()` of a relative URL. Every `target="_blank"` link in `src/app.html` has `rel="noopener"`. Enforced: `tests/unit/security.test.js`.
+- G2 Code under `src/` evaluates no strings and imports no absolute script URL. Its only network channel is `fetch()` of a path that `siteUrl()` resolves against the mount's `baseUrl`. On `index.html` that is the page's origin, held there by G1. A host page (P4) sets `baseUrl`, which can be another origin, and its own CSP decides whether the request goes out. Every `target="_blank"` link in `src/app.html` has `rel="noopener"`. Enforced: `tests/unit/security.test.js`, `src/dom.js` `siteUrl`.
 - G3 A link in any document text draws as a span that doesn't navigate, so no document can move the page or open a window. Enforced: `src/rich-text.js` `richTextHtml`.
