@@ -18,7 +18,7 @@ In the following filenames, `TAG` is the version tag. Every release attaches 4 f
 
 | File | Contents |
 |---|---|
-| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with `dist/nexus.js` and `dist/nexus.css` |
+| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with `dist/nexus.js` and `dist/nexus.css`. Its files sit at the archive's root, so Composer can install it as a `tar` dist |
 | `checksums.txt` | The SHA-256 checksum of every file in the site |
 | `nexus-TAG.sha256` | The SHA-256 checksums of `nexus-TAG.tar.gz` and `checksums.txt` |
 | `nexus-TAG.intoto.jsonl` | The signed build provenance attestation of the other 3 files |
@@ -81,5 +81,7 @@ To change where a release starts or what it publishes, change `.github/workflows
 - What the workflow publishes, and where
 - The settings the workflow needs
 - The checks that confirm a release worked
+
+Pack the archive's top-level entries by name, never as `.`. PHP's `PharData`, which Composer extracts `tar` dists with, fails on the `./` entry that `.` adds.
 
 The [Scaffold release documentation](https://getscaffold.dev/ci/release) explains the release workflows Scaffold ships.

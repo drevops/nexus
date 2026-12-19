@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 // The vendored UMD build exports nothing to an ES module import and sets
 // globalThis.jsyaml instead.
@@ -9,6 +10,13 @@ await import('../../assets/vendor/js-yaml.min.js');
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const DIR = join(ROOT, '.github', 'workflows');
+const TMP = join(ROOT, '.artifacts', 'tmp');
+
+// A site with a hidden file and nested folders, packed by the release step.
+const SITE_FILES = ['index.html', 'dist/nexus.js', 'dist/nexus.css', 'assets/favicon.svg', 'docs/assets/a.png', '.nojekyll'];
+const ARCHIVE_ENTRIES = ['.nojekyll', 'assets/', 'assets/favicon.svg', 'dist/', 'dist/nexus.css', 'dist/nexus.js', 'docs/', 'docs/assets/', 'docs/assets/a.png', 'index.html'];
+
+mkdirSync(TMP, { recursive: true });
 
 const WORKFLOWS = readdirSync(DIR)
   .filter((name) => name.endsWith('.yml'))
@@ -152,6 +160,35 @@ test('writes and checks the checksums of the release files before attesting them
   assert.equal(steps[write].run, 'sha256sum -- * > "nexus-${TAG}.sha256"');
   assert.equal(steps[check].run, 'sha256sum --check "nexus-${TAG}.sha256"');
   assert.equal(steps[attest].with['subject-path'], 'release/*');
+});
+
+const NOT_LINUX = process.platform !== 'linux' && 'the step needs GNU find and GNU tar';
+
+test('packs the site with its entries at the top level and no ./ entry', { skip: NOT_LINUX }, () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.build.steps;
+  const step = steps.find((entry) => entry.name === 'Package the site');
+  const work = mkdtempSync(join(TMP, 'release-'));
+
+  try {
+    SITE_FILES.forEach((file) => {
+      mkdirSync(dirname(join(work, '_site', file)), { recursive: true });
+      writeFileSync(join(work, '_site', file), file);
+    });
+
+    execFileSync('bash', ['-e', '-c', step.run], { cwd: work, env: { ...process.env, TAG: '1.2.3' } });
+
+    const archive = join('release', 'nexus-1.2.3.tar.gz');
+    const listing = execFileSync('tar', ['--numeric-owner', '-tvzf', archive], { cwd: work, encoding: 'utf8' }).trim().split('\n');
+    const entries = listing.map((line) => line.split(/\s+/).slice(5).join(' '));
+    const checksums = readFileSync(join(work, 'release', 'checksums.txt'), 'utf8').trim().split('\n');
+    const checksummed = checksums.map((line) => line.replace(/^[0-9a-f]{64} {2}/, ''));
+
+    assert.deepEqual(entries, ARCHIVE_ENTRIES);
+    assert.deepEqual(entries.filter((entry) => !entry.endsWith('/')), checksummed, 'the archive holds exactly the files checksums.txt lists');
+    listing.forEach((line) => assert.equal(line.split(/\s+/)[1], '0/0', line));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });
 
 test('verifies the provenance of every release file before uploading it', () => {
