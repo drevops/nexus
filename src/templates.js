@@ -108,7 +108,7 @@ export const TEMPLATES = [
   {
     id: 'open-social',
     label: 'Open Social',
-    version: '14.0.0',
+    version: '17.0.0',
     summary: 'Community and intranet: topics, events, courses',
     icon: 'users',
     color: '#1f80aa',
@@ -118,7 +118,7 @@ export const TEMPLATES = [
       {
         name: 'Open Social',
         repo: 'https://github.com/goalgorilla/open_social.git',
-        ref: '14.0.0',
+        ref: '17.0.0',
         paths: [
           'modules/social_features/social_core/config/install',
           'modules/social_features/social_node/config/install',
