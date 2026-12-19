@@ -14,7 +14,18 @@ const TMP = join(ROOT, '.artifacts', 'tmp');
 
 // A site with a hidden file and nested folders, packed by the release step.
 const SITE_FILES = ['index.html', 'dist/nexus.js', 'dist/nexus.css', 'assets/favicon.svg', 'docs/assets/a.png', '.nojekyll'];
-const ARCHIVE_ENTRIES = ['.nojekyll', 'assets/', 'assets/favicon.svg', 'dist/', 'dist/nexus.css', 'dist/nexus.js', 'docs/', 'docs/assets/', 'docs/assets/a.png', 'index.html'];
+const ARCHIVE_ENTRIES = [
+  '.nojekyll',
+  'assets/',
+  'assets/favicon.svg',
+  'dist/',
+  'dist/nexus.css',
+  'dist/nexus.js',
+  'docs/',
+  'docs/assets/',
+  'docs/assets/a.png',
+  'index.html',
+];
 
 mkdirSync(TMP, { recursive: true });
 
@@ -180,11 +191,17 @@ test('packs the site with its entries at the top level and no ./ entry', { skip:
     const archive = join('release', 'nexus-1.2.3.tar.gz');
     const listing = execFileSync('tar', ['--numeric-owner', '-tvzf', archive], { cwd: work, encoding: 'utf8' }).trim().split('\n');
     const entries = listing.map((line) => line.split(/\s+/).slice(5).join(' '));
-    const checksums = readFileSync(join(work, 'release', 'checksums.txt'), 'utf8').trim().split('\n');
+    const checksums = readFileSync(join(work, 'release', 'checksums.txt'), 'utf8')
+      .trim()
+      .split('\n');
     const checksummed = checksums.map((line) => line.replace(/^[0-9a-f]{64} {2}/, ''));
 
     assert.deepEqual(entries, ARCHIVE_ENTRIES);
-    assert.deepEqual(entries.filter((entry) => !entry.endsWith('/')), checksummed, 'the archive holds exactly the files checksums.txt lists');
+    assert.deepEqual(
+      entries.filter((entry) => !entry.endsWith('/')),
+      checksummed,
+      'the archive holds exactly the files checksums.txt lists',
+    );
     listing.forEach((line) => assert.equal(line.split(/\s+/)[1], '0/0', line));
   } finally {
     rmSync(work, { recursive: true, force: true });
