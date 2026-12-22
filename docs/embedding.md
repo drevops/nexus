@@ -176,7 +176,7 @@ Nexus draws each node with a saved position there, then places the others around
 - A new field goes in the free space nearest the lowest field of its entity.
 - A new bundle goes to the right of the diagram, together with its fields.
 
-Nexus ignores a position whose node isn't in the config. It also ignores a position whose `x` or `y` is missing, isn't a finite number or is more than 1,000,000 from 0. When no position is left, Nexus lays the whole diagram out.
+Nexus ignores a position whose node isn't in the config. It also ignores a position whose `x` or `y` is missing, isn't a finite number or is more than 1,000,000,000 from 0. When no position is left, Nexus lays the whole diagram out.
 
 ## How Nexus behaves on your page
 

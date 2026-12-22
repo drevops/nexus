@@ -9,11 +9,11 @@
 /**
  * The furthest a saved position can be from the origin on either axis.
  *
- * The largest diagrams span tens of thousands of units. Near the limit of
+ * No drag on the canvas moves a node this far. Near the limit of
  * floating point precision, adding a step to a coordinate leaves it unchanged,
  * so a search for a free slot would never end.
  */
-export const MAX_COORDINATE = 1e6;
+export const MAX_COORDINATE = 1e9;
 
 function isCoordinate(value) {
   return Number.isFinite(value) && Math.abs(value) <= MAX_COORDINATE;
