@@ -4,7 +4,19 @@ import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { configMin } from '../fixtures/config-min.js';
 import { checkDiagram } from '../../scripts/lib/diagram-check.mjs';
-import { activeLevel, downloadFrom, entityCount, exploreFrom, nodePositions, openFrom, pagePosition, saveFrom, slFill, tapNode, waitForGraph } from './helpers.js';
+import {
+  activeLevel,
+  downloadFrom,
+  entityCount,
+  exploreFrom,
+  nodePositions,
+  openFrom,
+  pagePosition,
+  saveFrom,
+  slFill,
+  tapNode,
+  waitForGraph,
+} from './helpers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UMAMI = JSON.parse(readFileSync(join(ROOT, 'templates', 'umami.nexus.json'), 'utf8'));
@@ -262,7 +274,11 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
   }
 
   test('shows no link on a node without one and ignores ids the diagram lacks', async ({ page }) => {
-    const links = { ...LINKS, 'node.missing': { url: '/missing', label: 'Missing' }, 'field:node.article:field_missing': { url: '/missing', label: 'Missing' } };
+    const links = {
+      ...LINKS,
+      'node.missing': { url: '/missing', label: 'Missing' },
+      'field:node.article:field_missing': { url: '/missing', label: 'Missing' },
+    };
 
     await inspectMounted(page, { config: CONFIG, links: links }, 'taxonomy_term.tags');
     await expect(page.locator('#inspector [data-machine-name]')).toHaveJSProperty('value', 'tags');
