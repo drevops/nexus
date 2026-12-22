@@ -73,7 +73,7 @@ The app's own code lives in `src/`. The third-party builds it loads live in `ass
 - `src/ai-dialog.js` - the Create with AI dialog.
 - `src/{app,export}.js` - the entry point (folder loading, saved documents, the Open and Save buttons, the theme and the status bar) and every download: the PNG, SVG and CSV exports and the `.nexus.json` document.
 - `src/icons.js` - inline SVG icons, including the Nexus mark.
-- `src/version.js` - the version string, `dev` until a release stamps it.
+- `src/version.js` - the version string, `dev` until a release stamps it. The build also writes it to `dist/version.txt`.
 - `src/styles.css` - the page's styles.
 - `templates/` - 1 saved `.nexus.json` diagram per template.
 - `scripts/update-templates.mjs` - rebuilds the template diagrams, with its helpers in `scripts/lib/`.

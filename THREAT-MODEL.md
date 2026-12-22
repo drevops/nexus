@@ -3,7 +3,7 @@
 
 ## System
 Nexus is a static web app that draws a Drupal site's content model from exported configuration. It runs entirely in the browser, with no backend and no server-side state.
-`npm run build` bundles `src/` and the vendored libraries in `assets/vendor/` into `dist/nexus.js` and `dist/nexus.css`. `npm run assemble` copies `index.html`, `llms.txt`, `dist/`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon into `_site/`.
+`npm run build` bundles `src/` and the vendored libraries in `assets/vendor/` into `dist/nexus.js` and `dist/nexus.css`, and writes the version to `dist/version.txt`. `npm run assemble` copies `index.html`, `llms.txt`, `dist/`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon into `_site/`.
 `.github/workflows/release.yml` publishes `_site/` as a release archive and deploys it to GitHub Pages at https://nexus.drevops.com, a public site with no login. Pull requests deploy previews to Netlify. Other pages embed the app through `Nexus.mount()` in `dist/nexus.js`.
 The drevops maintainers operate the repository, the releases and the site (assumed). Each user works alone in 1 browser tab, and the app keeps its settings in that origin's `localStorage`.
 `tests/`, `scripts/`, `.claude/` and the Markdown in `docs/` don't run in the shipped app. `skills/` ships as text for AI agents and never runs in the page.
@@ -110,7 +110,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
   - I26 The template update runs `git` with argument lists and no shell. It follows only tags that match `STABLE_TAG` and aren't below the current one. Its pull request adds only `src/templates.js` and the template's diagram. Enforced: `scripts/update-templates.mjs` `git`, `scripts/lib/template-versions.mjs` `stableTags`, `latestTag`; `.github/workflows/update-templates.yml` `add-paths`.
   - I27 `vendor.json` records every vendored file once with its SHA-256, and the build bundles vendored files only from recorded libraries. The `Unit` job compares them with their npm packages. Enforced: `scripts/lib/vendor.mjs` `vendorDigest`, `compareWithPackage`; `tests/unit/vendor.test.js`; `scripts/check-vendor.mjs`.
   - I28 The only `pull_request_target` workflow checks out no code and holds only `pull-requests: write`. Enforced: `.github/workflows/assign-author.yml`.
-- sinks: `src/version.js` and the bundle, `_site/`, the release archive and its attestations, `gh release` with `contents: write`, the Pages and Netlify deploys and the branches that `peter-evans/create-pull-request` pushes.
+- sinks: `src/version.js`, which the build runs in Node, the bundle, `dist/version.txt`, which server code on a host page (P4) may read, `_site/`, the release archive and its attestations, `gh release` with `contents: write`, the Pages and Netlify deploys and the branches that `peter-evans/create-pull-request` pushes.
 
 ## Global invariants
 - G1 `index.html` sets a Content Security Policy `<meta>` before any script. Scripts load only from the page's origin or match the `sha256-` hash of the inline mount call. Requests go only to the page's origin and `data:`, with `object-src 'none'`, `base-uri 'self'` and `form-action 'none'`. Enforced: `index.html`; `tests/unit/security.test.js`.

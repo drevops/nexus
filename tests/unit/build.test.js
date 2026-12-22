@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { BUILD_DIR, BUILD_FILES, PACKAGE_IMPORTS, VENDOR_SCRIPTS, build, vendorBanner } from '../../scripts/lib/build.mjs';
+import { BUILD_DIR, BUILD_FILES, PACKAGE_IMPORTS, VENDOR_SCRIPTS, VERSION_FILE, build, vendorBanner } from '../../scripts/lib/build.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const TMP = join(ROOT, '.artifacts', 'tmp');
@@ -16,6 +16,7 @@ after(() => rmSync(copy, { recursive: true, force: true }));
 
 test('names the files it builds and the folder they go in', () => {
   assert.deepEqual(BUILD_FILES, ['nexus.js', 'nexus.css']);
+  assert.equal(VERSION_FILE, 'version.txt');
   assert.equal(BUILD_DIR, 'dist');
 });
 
@@ -73,7 +74,7 @@ test('draws the app from markup that holds every screen and no script', () => {
   assert.doesNotMatch(markup, /<script\b/i);
 });
 
-test('builds the script and the stylesheet from a copy of the source with a stamped version', async () => {
+test('builds the script, the stylesheet and the version file from a copy of the source with a stamped version', async () => {
   for (const path of ['src', 'assets']) {
     cpSync(join(ROOT, path), join(copy, path), { recursive: true });
   }
@@ -96,4 +97,5 @@ test('builds the script and the stylesheet from a copy of the source with a stam
   assert.match(style, /\.nexus-app/);
   assert.match(style, /--sl-color-neutral-0/);
   assert.match(style, /:host/);
+  assert.equal(readFileSync(join(outdir, 'version.txt'), 'utf8'), '9.8.7\n');
 });

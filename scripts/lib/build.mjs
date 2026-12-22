@@ -1,5 +1,5 @@
 /**
- * Builds Nexus: `nexus.js` and `nexus.css`.
+ * Builds Nexus: `nexus.js`, `nexus.css` and `version.txt`.
  *
  * - `src/nexus.js` is the script's entry, and `src/app.html` the markup it
  *   draws, which reaches it as the `nexus:markup` module.
@@ -8,20 +8,28 @@
  * - PACKAGE_IMPORTS resolves the bare `preact`, `preact/hooks` and `htm`
  *   imports to the vendored ES modules.
  * - `src/nexus.css` imports Shoelace's themes and `src/styles.css`.
+ * - `version.txt` holds the version in `src/version.js` and a newline, for
+ *   server code that can't read it from the minified script.
  *
  * Every Shoelace component is in the script, so the Shoelace autoloader is
  * replaced by a `discover()` that loads nothing. The real one also watches the
  * page's whole document for undefined `sl-` elements.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build as esbuild } from 'esbuild';
 
 /**
- * The files build() writes, in the order a page needs them.
+ * The built files a page loads, in the order it needs them.
  */
 export const BUILD_FILES = ['nexus.js', 'nexus.css'];
+
+/**
+ * The built file that states the version. No page loads it.
+ */
+export const VERSION_FILE = 'version.txt';
 
 /**
  * The folder of a site that holds the built files.
@@ -86,7 +94,8 @@ function nexusPlugin(root) {
 }
 
 /**
- * Builds `nexus.js` and `nexus.css` from the source at `root` into `outdir`.
+ * Builds `nexus.js`, `nexus.css` and `version.txt` from the source at `root`
+ * into `outdir`.
  *
  * `root` holds src/ and assets/: the repository, or a copy whose
  * `src/version.js` carries a release version.
@@ -119,4 +128,8 @@ export async function build({ root, outdir }) {
     legalComments: 'eof',
     logLevel: 'silent',
   });
+
+  const { VERSION } = await import(pathToFileURL(join(root, 'src', 'version.js')).href);
+
+  writeFileSync(join(outdir, VERSION_FILE), VERSION + '\n');
 }

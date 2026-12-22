@@ -42,6 +42,12 @@ Nexus.mount('diagram', {
 
 Without `document` or `config`, Nexus opens on its landing screen.
 
+## Read the installed version
+
+Read `dist/version.txt` to find out which Nexus version is on your server, such as to warn when it's too old. The file holds only the release tag, such as `1.3.0` or `1.3.0-rc.1`, followed by a newline. In a copy you build with `npm run build`, it holds `dev`.
+
+When you copy only some files of a release, copy `dist/version.txt` too.
+
 ## Options
 
 `Nexus.mount()` takes the element or its id, then an object with these options:
