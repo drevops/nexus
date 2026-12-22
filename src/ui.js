@@ -121,7 +121,8 @@ const LEGEND_ITEMS = [
 
 function useStore() {
   const [, force] = useState(0);
-  useEffect(() => subscribe(() => force((v) => v + 1)), []);
+  // A plain effect runs after the next paint and misses every change before it.
+  useLayoutEffect(() => subscribe(() => force((v) => v + 1)), []);
   return getState();
 }
 

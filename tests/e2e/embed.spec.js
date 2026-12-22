@@ -42,6 +42,15 @@ const SECRET_LINKS = {
 
 const SECRET = /secret-host|SecretLabel/;
 
+// CONFIG with the Article relabelled, its summary gone and an Event added.
+const LATER_CONFIG = {
+  ...Object.fromEntries(Object.entries(CONFIG).filter(([name]) => !name.includes('field_summary'))),
+  'node.type.article': { ...CONFIG['node.type.article'], name: 'Story' },
+  'node.type.event': { type: 'event', name: 'Event' },
+};
+
+const NO_ENTITIES = 'No content types, vocabularies, media, paragraphs or blocks were found.';
+
 const TEXT_FIELD = { name: 'field_one', label: 'Text', fieldType: 'string', kind: 'single' };
 
 // Mounts Nexus on the host page's #diagram and keeps what it resolves with
@@ -99,6 +108,26 @@ function getDocumentError(page) {
       return e instanceof Error ? e.message : 'Not an Error';
     }
   });
+}
+
+// Compares the open diagram with config through the host's API. Returns the
+// message compareConfig() throws with, or null.
+function compareConfig(page, config, options) {
+  return page.evaluate(
+    ([later, compareOptions]) => {
+      try {
+        window.nexusApp.compareConfig(later, compareOptions);
+        return null;
+      } catch (e) {
+        return e instanceof Error ? e.message : 'Not an Error';
+      }
+    },
+    [config, options],
+  );
+}
+
+function changeRow(page, id) {
+  return page.locator('#changes [data-change-id="' + id + '"]');
 }
 
 // Puts a node where no layout does.
@@ -184,7 +213,7 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
       }
     });
 
-    expect(error).toBe('No content types, vocabularies, media, paragraphs or blocks were found.');
+    expect(error).toBe(NO_ENTITIES);
   });
 
   for (const [name, options] of dataProviderDiagrams()) {
@@ -287,6 +316,148 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(after.entities).toEqual(before.entities);
     expect(after.layout).toEqual(before.layout);
   });
+
+  test('compares the open diagram with config the host hands over', async ({ page }) => {
+    await mount(page, { config: CONFIG });
+    await waitForGraph(page);
+    expect(await compareConfig(page, LATER_CONFIG, { title: 'Sync directory' })).toBeNull();
+
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with Sync directory');
+    await expect(changeRow(page, 'node.event')).toHaveAttribute('data-change', 'added');
+    await expect(changeRow(page, 'field:node.article:field_summary')).toHaveAttribute('data-change', 'removed');
+    await expect(changeRow(page, ARTICLE)).toHaveAttribute('data-change', 'changed');
+    await expect(page.locator('#changes [data-property="label"]')).toHaveText(/Label:\s+Article\s+→\s+Story/);
+    expect(await page.evaluate(() => window.__nexus.cy.getElementById('node.event').hasClass('diff-added'))).toBe(true);
+    await expect(page.locator('#diagram-title')).toHaveJSProperty('value', 'Content model');
+  });
+
+  test('draws the panels of a comparison the host starts as soon as the mount resolves', async ({ page }) => {
+    await page.evaluate(
+      ([config, later]) => window.Nexus.mount('diagram', { config }).then((app) => app.compareConfig(later, { title: 'Sync directory' })),
+      [CONFIG, LATER_CONFIG],
+    );
+
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with Sync directory');
+    await expect(changeRow(page, 'node.event')).toHaveAttribute('data-change', 'added');
+    await expect(page.locator('#legend .legend__item[data-change]')).toHaveText(['Added', 'Removed', 'Changed']);
+  });
+
+  test('brings the diagram back with its layout and links after a comparison the host started', async ({ page }) => {
+    const layout = await savedLayout(page, CONFIG);
+
+    await inspectMounted(page, { config: CONFIG, layout: layout, links: LINKS }, ARTICLE);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+    await page.locator('#history-toggle').click();
+
+    const versions = page.locator('#history .history__label');
+    const history = await versions.allTextContents();
+    const before = await getDocument(page);
+
+    expect(await compareConfig(page, LATER_CONFIG, { title: 'Later' })).toBeNull();
+    await expect(page.locator('#changes')).toBeVisible();
+    await page.locator('#compare-stop').click();
+    await expect(page.locator('#changes')).toHaveCount(0);
+
+    const after = await getDocument(page);
+
+    expect(after.entities).toEqual(before.entities);
+    expect(after.title).toBe(before.title);
+    expect(await nodePositions(page)).toEqual(layout);
+    expect(await versions.allTextContents()).toEqual(history);
+
+    await page.locator('#mode-build').click();
+    await tapNode(page, ARTICLE);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+    await tapNode(page, ARTICLE_TAGS);
+    await expect(hostLink(page)).toHaveText('Edit field');
+  });
+
+  test('replaces an open comparison with the one the host starts', async ({ page }) => {
+    await mount(page, { config: CONFIG });
+    await waitForGraph(page);
+
+    const positions = await nodePositions(page);
+
+    // The first comparison comes from the Open menu, the others from the host.
+    await page.setInputFiles('#compare-doc', { name: 'umami.nexus.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UMAMI)) });
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with umami.nexus.json');
+
+    expect(await compareConfig(page, LATER_CONFIG, { title: 'First' })).toBeNull();
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with First');
+    await expect(changeRow(page, 'node.event')).toHaveCount(1);
+
+    expect(await compareConfig(page, CONFIG, { title: 'Second' })).toBeNull();
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with Second');
+    await expect(page.locator('#changes .changes-empty')).toBeVisible();
+    expect(await page.evaluate(() => window.__nexus.cy.elements('.diff-added, .diff-removed, .diff-changed').length)).toBe(0);
+
+    await page.locator('#compare-stop').click();
+    await expect(page.locator('#changes')).toHaveCount(0);
+    expect(await nodePositions(page)).toEqual(positions);
+  });
+
+  test('names the compared config by its annotations or the default title, and draws a title as text', async ({ page }) => {
+    const markup = '<img src="x" onerror="window.hacked = true"><b>Sync</b> &amp;';
+    const source = page.locator('#changes .changes__source');
+
+    await mount(page, { config: CONFIG, title: 'Active' });
+    await waitForGraph(page);
+
+    expect(await compareConfig(page, LATER_CONFIG)).toBeNull();
+    await expect(source).toHaveText('Compared with Content model');
+
+    const annotations = { title: 'Overlay', computed_fields: { [ARTICLE]: [{ name: 'reading_time', label: 'Reading time' }] } };
+
+    expect(await compareConfig(page, LATER_CONFIG, { annotations: annotations })).toBeNull();
+    await expect(source).toHaveText('Compared with Overlay');
+    await expect(changeRow(page, 'field:node.article:reading_time')).toHaveAttribute('data-change', 'added');
+
+    expect(await compareConfig(page, LATER_CONFIG, { title: markup })).toBeNull();
+    await expect(source).toHaveText('Compared with ' + markup);
+    await expect(source.locator('img')).toHaveCount(0);
+    expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+  });
+
+  test('compares only while a diagram is open, and shows one the landing screen covers', async ({ page }) => {
+    expect(await mount(page, {})).toBeNull();
+    expect(await compareConfig(page, CONFIG)).toBe('No diagram is open.');
+    await expect(page.locator('#landing')).toBeVisible();
+
+    await page.evaluate((config) => window.nexusApp.openConfig(config), CONFIG);
+    await waitForGraph(page);
+    await openFrom(page, 'import');
+    await expect(page.locator('#landing')).toBeVisible();
+
+    expect(await compareConfig(page, {})).toBe(NO_ENTITIES);
+    await expect(page.locator('#landing')).toBeVisible();
+
+    expect(await compareConfig(page, LATER_CONFIG)).toBeNull();
+    await expect(page.locator('#landing')).toBeHidden();
+    await expect(page.locator('#changes')).toBeVisible();
+  });
+
+  for (const [name, config, options, message] of dataProviderBadComparisons()) {
+    test('keeps the diagram and an open comparison when the host compares ' + name, async ({ page }) => {
+      await mount(page, { config: CONFIG });
+      await waitForGraph(page);
+
+      const before = await getDocument(page);
+
+      expect(await compareConfig(page, config, options)).toBe(message);
+      expect(await getDocument(page)).toEqual(before);
+      await expect(page.locator('#changes')).toHaveCount(0);
+
+      expect(await compareConfig(page, LATER_CONFIG, { title: 'Later' })).toBeNull();
+      await expect(changeRow(page, 'node.event')).toHaveCount(1);
+
+      const comparing = await nodePositions(page);
+
+      expect(await compareConfig(page, config, options)).toBe(message);
+      await expect(page.locator('#changes .changes__source')).toHaveText('Compared with Later');
+      await expect(changeRow(page, 'node.event')).toHaveCount(1);
+      expect(await nodePositions(page)).toEqual(comparing);
+    });
+  }
 
   test('draws config with the layout of the document it returned, together with links', async ({ page }) => {
     expect(await mount(page, { config: CONFIG })).toBeNull();
@@ -925,5 +1096,16 @@ function dataProviderBadMounts() {
     ['a layout with a document', 'diagram', { document: UMAMI, layout: {} }, 'A layout applies to a config only.'],
     ['links without a diagram', 'diagram', { links: {} }, 'Links apply to a document or a config only.'],
     ['an unknown theme', 'diagram', { theme: 'blue' }, 'The theme must be light or dark.'],
+  ];
+}
+
+function dataProviderBadComparisons() {
+  return [
+    ['nothing', undefined, {}, 'No configuration provided.'],
+    ['a list', [], {}, 'The config must be an object keyed by config name.'],
+    ['text', 'node.type.article', {}, 'The config must be an object keyed by config name.'],
+    ['config with no bundle', { 'system.site': { name: 'Site' } }, {}, NO_ENTITIES],
+    ['config with annotations that are no object', CONFIG, { annotations: 'none' }, 'The annotations must be an object.'],
+    ['config with a title that is no text', CONFIG, { title: 1 }, 'The title must be text.'],
   ];
 }

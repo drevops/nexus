@@ -11,11 +11,13 @@ To compare the open diagram with another version:
 
 Nexus switches to View mode, opens the **Changes** panel and fits the changes in view. When the file can't be read, Nexus shows the reason on the landing screen. Close the landing screen to return to the diagram as it was.
 
+A page that embeds Nexus can also start a comparison with config of its own. See [Compare the open diagram with config](embedding.md#compare-the-open-diagram-with-config).
+
 ## The Changes panel
 
 The **Changes** panel lists each change under its bundle. Its toolbar button, **Changes** (`6`), shows only while a comparison is open, with a badge that counts the changes.
 
-The top of the panel names the file or folder you compared with and holds the **Stop comparing** button. Under it, 3 counts give the number of added, removed and changed items.
+The top of the panel names the file, folder or config you compared with and holds the **Stop comparing** button. Under it, 3 counts give the number of added, removed and changed items.
 
 Each change shows its kind, **Added**, **Removed** or **Changed**, then what it is, such as `field Tags`, and its machine name. A changed bundle or field also lists each setting that differs, with its value before and after, such as `Cardinality: 1 → 1..n`.
 

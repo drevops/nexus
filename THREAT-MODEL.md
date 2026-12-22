@@ -57,7 +57,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 ### S2 Imported Drupal config and CSV
 - paths: `src/parser.js`, `src/annotations.js`, `src/base-fields.js`, `src/csv.js`, `src/fields-csv.js`, `src/names.js`, `src/entity-types.js`
 - reached by: P1, P4, P5
-- input: the YAML files of a config folder and its `annotations.yml`, config objects passed to `Nexus.mount()` or `openConfig()` and a CSV file.
+- input: the YAML files of a config folder and its `annotations.yml`, config objects passed to `Nexus.mount()`, `openConfig()` or `compareConfig()` and a CSV file.
 - invariants:
   - I6 Config YAML is parsed with the vendored js-yaml 4.1.0 `load()` and its default schema, which builds no functions or class instances. A file that fails to parse is skipped. Enforced: `src/app.js` `readConfigFolder`, `vendor.json`.
   - I7 A CSV becomes a saved document, which then opens through I3. A quoted cell with no closing quote throws at its row. Enforced: `src/fields-csv.js` `csvDocument`, `src/csv.js` `parseCsv`.
@@ -90,7 +90,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 ### S5 Embedding API
 - paths: `src/nexus.js`, `src/mount-options.js`, `src/saved-layout.js`, `src/dom.js`, `src/keyboard.js`, `src/landing.js`, `src/styles.css`, `index.html`
 - reached by: P4, and P1 through the documents and config that P4 passes
-- input: the container, the options of `Nexus.mount()`, `openDocument()` and `openConfig()` and the host page's own DOM and events.
+- input: the container, the options of `Nexus.mount()`, `openDocument()`, `openConfig()` and `compareConfig()` and the host page's own DOM and events.
 - invariants:
   - I18 Mount options are read from the object's own keys only. An unknown key, a document with a config, annotations or a layout without a config or an option of the wrong type throws before the page changes. Enforced: `src/mount-options.js` `readMountOptions`, `readOwn`.
   - I19 A mount rejects a container outside the page, one in a closed shadow root and one that holds a shadow root Nexus didn't attach. A page holds 1 app. Enforced: `src/nexus.js` `mount`, `hostElement`, `inClosedShadowRoot`.
@@ -98,6 +98,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
   - I29 `getDocument()` returns a detached JSON copy of the open document, and throws with no diagram open and during a comparison, so the compared model never comes back as part of the open one. The host page could already read the diagram through the open shadow root. Enforced: `src/app.js` `hostDocument`.
   - I30 A host link keeps a URL only when it parses against the page to `http:` or `https:`, and a label only when it is text. A bad link throws before anything is drawn. The Inspector draws the label as Preact text in an anchor with `target="_blank"` and `rel="noopener"`. The links stay in the diagram's controller, so no document, export or later diagram holds them. Enforced: `src/mount-options.js` `readLink`, `src/inspector.js` `HostLink`, `src/render.js` `hostLink`.
   - I31 A saved position, from a document or the `layout` option, is used only when it is the layout's own entry with 2 finite numbers within `MAX_COORDINATE`, which keeps the search for a free slot finite. Positions are looked up by the ids of drawn nodes, as own keys only. Enforced: `src/saved-layout.js` `savedPositions`, `src/render.js` `applyLayout`.
+  - I32 `compareConfig()` checks for an open diagram, reads its options and builds the compared model before it touches anything, so a failed call leaves the diagram and an open comparison as they were. The title reaches the Changes panel as Preact text. Enforced: `src/nexus.js` `start`, `src/app.js` `compareHostConfig`, `src/ui.js` `ChangesBody`.
 - sinks: the app markup written into `innerHTML` in `src/nexus.js` `start`, the `href` of each host link in the Inspector, the copy of the open document that `getDocument()` returns to the host page, whose strings are still P1 input for whatever stores or draws them, and the `stylesheet` and `baseUrl` that templates, the skill and manual images load from.
 
 ### S6 Build, release and repository automation

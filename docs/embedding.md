@@ -91,6 +91,29 @@ const nexus = await Nexus.mount('diagram', { config: siteConfig });
 nexus.openDocument(savedDocument, { title: 'Last release' });
 ```
 
+## Compare the open diagram with config
+
+When your page holds 2 versions of a site's config, call `compareConfig(config, { annotations, title })` to show what changed between them. The open diagram is the earlier version and `config` the later one. Nexus marks the changes on the canvas and lists them in the **Changes** panel, as when someone [compares 2 versions](comparing.md) from the **Open** menu.
+
+This example shows what a config import would change. Replace `activeConfig` and `syncConfig` with the 2 versions of your config:
+
+```js
+const nexus = await Nexus.mount('diagram', { config: activeConfig });
+
+nexus.compareConfig(syncConfig, { title: 'Sync directory' });
+```
+
+Both options can be left out:
+
+| Option | Value | Default |
+|---|---|---|
+| `annotations` | An [annotation overlay](annotations.md) for `config` | None |
+| `title` | The name of the later version in the **Changes** panel | The overlay's title, or `Content model` |
+
+**Stop comparing** in the **Changes** panel brings the diagram back as it was, with its layout and links. Calling `compareConfig()` during a comparison replaces that comparison.
+
+`compareConfig()` throws an `Error` that names the problem when no diagram is open, or when it can't use an option or finds no bundle in `config`. The open diagram stays as it was, and so does a comparison that's already open.
+
 ## Link entities and fields to your pages
 
 Pass `links` to take people from the diagram to the page where they manage a bundle or field. The [Inspector](inspector.md) shows the link at the top of the entity's or field's form, and the link opens in a new tab.
