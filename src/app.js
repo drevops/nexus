@@ -9,7 +9,8 @@
  *
  * `Nexus.mount()` in `src/nexus.js` calls startApp() once the markup is in
  * place, then opens the page's diagram through openHostDocument() or
- * openHostConfig(). hostDocument() returns the open diagram to the page.
+ * openHostConfig(). compareHostConfig() compares the open diagram with config
+ * from the page, and hostDocument() returns the open diagram to it.
  */
 
 import { isModelConfig, parseConfig } from './parser.js';
@@ -806,6 +807,28 @@ export function startApp({ theme = null } = {}) {
   }
 }
 
+// Returns the controller of the open diagram, or throws without one.
+function openController() {
+  const controller = getController();
+
+  if (!controller) {
+    throw new Error('No diagram is open.');
+  }
+
+  return controller;
+}
+
+// Reads parsed config into model data. `title` wins over the overlay's.
+function hostConfigData(config, annotations, title) {
+  const data = configModelData(config, annotations, NO_ENTITIES_FOUND);
+
+  if (title !== null) {
+    data.meta.title = title;
+  }
+
+  return data;
+}
+
 /**
  * Opens a saved `.nexus.json` document a host page hands over, with optional
  * links keyed by graph id. Throws when the document can't be drawn.
@@ -819,11 +842,7 @@ export function openHostDocument(doc, { links = null, title = null } = {}) {
  * when no diagram is open and while a comparison is.
  */
 export function hostDocument() {
-  const controller = getController();
-
-  if (!controller) {
-    throw new Error('No diagram is open.');
-  }
+  const controller = openController();
 
   // The canvas holds both models of a comparison.
   if (getState().comparison) {
@@ -841,11 +860,21 @@ export function hostDocument() {
  * graph id. Throws when it holds no entity.
  */
 export function openHostConfig(config, { annotations = null, layout = null, links = null, title = null } = {}) {
-  const data = configModelData(config, annotations, NO_ENTITIES_FOUND);
+  showDiagram(hostConfigData(config, annotations, title), { layout: layout, links: links }, 'Opened from the host page');
+}
 
-  if (title !== null) {
-    data.meta.title = title;
-  }
+/**
+ * Compares the open diagram with parsed Drupal config a host page hands over,
+ * keyed by config name, as the later version. `title` names that version in
+ * the Changes panel. Throws when no diagram is open or the config holds no
+ * entity, and leaves the diagram and any open comparison as they were.
+ */
+export function compareHostConfig(config, { annotations = null, title = null } = {}) {
+  openController();
 
-  showDiagram(data, { layout: layout, links: links }, 'Opened from the host page');
+  const data = hostConfigData(config, annotations, title);
+
+  // The landing screen can cover the open diagram.
+  setLandingOpen(false);
+  startComparison(data, data.meta.title || DEFAULT_TITLE);
 }

@@ -57,7 +57,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 ### S2 Imported Drupal config and CSV
 - paths: `src/parser.js`, `src/annotations.js`, `src/base-fields.js`, `src/csv.js`, `src/fields-csv.js`, `src/names.js`, `src/entity-types.js`
 - reached by: P1, P4, P5
-- input: the YAML files of a config folder and its `annotations.yml`, config objects passed to `Nexus.mount()` or `openConfig()` and a CSV file.
+- input: the YAML files of a config folder and its `annotations.yml`, config objects passed to `Nexus.mount()`, `openConfig()` or `compareConfig()` and a CSV file.
 - invariants:
   - I6 Config YAML is parsed with the vendored js-yaml 4.1.0 `load()` and its default schema, which builds no functions or class instances. A file that fails to parse is skipped. Enforced: `src/app.js` `readConfigFolder`, `vendor.json`.
   - I7 A CSV becomes a saved document, which then opens through I3. A quoted cell with no closing quote throws at its row. Enforced: `src/fields-csv.js` `csvDocument`, `src/csv.js` `parseCsv`.
@@ -90,7 +90,7 @@ The drevops maintainers operate the repository, the releases and the site (assum
 ### S5 Embedding API
 - paths: `src/nexus.js`, `src/mount-options.js`, `src/saved-layout.js`, `src/dom.js`, `src/keyboard.js`, `src/landing.js`, `src/styles.css`, `index.html`
 - reached by: P4, and P1 through the documents and config that P4 passes
-- input: the container, the options of `Nexus.mount()`, `openDocument()` and `openConfig()` and the host page's own DOM and events.
+- input: the container, the options of `Nexus.mount()`, `openDocument()`, `openConfig()` and `compareConfig()` and the host page's own DOM and events.
 - invariants:
   - I18 Mount options are read from the object's own keys only. An unknown key, a document with a config, annotations or a layout without a config or an option of the wrong type throws before the page changes. Enforced: `src/mount-options.js` `readMountOptions`, `readOwn`.
   - I19 A mount rejects a container outside the page, one in a closed shadow root and one that holds a shadow root Nexus didn't attach. A page holds 1 app. Enforced: `src/nexus.js` `mount`, `hostElement`, `inClosedShadowRoot`.
