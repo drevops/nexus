@@ -118,24 +118,26 @@ async function start(shadow, settings) {
 
   const api = {
     openDocument(doc, options = {}) {
-      const read = readMountOptions({ document: doc, title: options.title }, urls());
+      const read = readMountOptions({ document: doc, links: options.links, title: options.title }, urls());
 
-      openHostDocument(read.document, { title: read.title });
+      openHostDocument(read.document, { links: read.links, title: read.title });
     },
     openConfig(config, options = {}) {
-      const read = readMountOptions({ config: config, annotations: options.annotations, title: options.title }, urls());
+      const read = readMountOptions({ config: config, annotations: options.annotations, links: options.links, title: options.title }, urls());
 
-      openHostConfig(read.config, { annotations: read.annotations, title: read.title });
+      openHostConfig(read.config, { annotations: read.annotations, links: read.links, title: read.title });
     },
     getDocument() {
       return hostDocument();
     },
   };
 
+  const shared = { links: settings.links ?? undefined, title: settings.title ?? undefined };
+
   if (settings.document) {
-    api.openDocument(settings.document, { title: settings.title ?? undefined });
+    api.openDocument(settings.document, shared);
   } else if (settings.config) {
-    api.openConfig(settings.config, { annotations: settings.annotations ?? undefined, title: settings.title ?? undefined });
+    api.openConfig(settings.config, { ...shared, annotations: settings.annotations ?? undefined });
   }
 
   return api;
@@ -145,10 +147,10 @@ async function start(shadow, settings) {
  * Draws Nexus in `container`, an element or its id, and opens what `options`
  * carries: see `src/mount-options.js`.
  *
- * Resolves with `openDocument(doc, { title })` and `openConfig(config,
- * { annotations, title })`, which open another diagram later, each throwing
- * when it can't be drawn, and with `getDocument()`, which returns the open
- * diagram as a saved document and throws while there is none to return.
+ * Resolves with `openDocument(doc, { links, title })` and `openConfig(config,
+ * { annotations, links, title })`, which open another diagram later, each
+ * throwing when it can't be drawn, and with `getDocument()`, which returns the
+ * open diagram as a saved document and throws while there is none to return.
  *
  * Rejects on a bad container or option, which leaves the page as it was, and
  * on a stylesheet that fails to load, after which the mount can run again.

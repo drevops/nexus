@@ -14,6 +14,8 @@ The Inspector closes when you switch to View mode or click the **×** in its hea
 
 Each change you make in the Inspector shows on the canvas straight away and is a step in the [history](history.md). Typing into 1 box makes 1 step.
 
+On a page that embeds Nexus, an entity's or field's form can start with a [link to that site's own pages](embedding.md#link-entities-and-fields-to-your-pages). The link opens in a new tab.
+
 ## Entity form
 
 Select an entity to see its form:

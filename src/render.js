@@ -773,6 +773,7 @@ function drawWithoutLayers(cy) {
 
 function buildController(model, options = {}) {
   const defaults = diagramDefaults();
+  const links = options.links || {};
 
   typeVisible = {};
   layoutName = defaults.layout;
@@ -2280,6 +2281,9 @@ function buildController(model, options = {}) {
     typeLabel,
     colorFor: entityColor,
     symbolFor: (type) => activeSymbols[type] || FALLBACK_SYMBOL,
+    // The host page's link for a node, as { url, label }, or null. The links
+    // describe that page and not the model, so no node carries them.
+    hostLink: (id) => (Object.hasOwn(links, id) ? links[id] : null),
     typeSettings: () => ({ colors: { ...activeColors }, symbols: { ...activeSymbols }, customTypes: customTypes().map((t) => ({ ...t })) }),
     symbolSvg: (key, color, size) => symbolSvg(key, color, size),
     symbolOptions: () => Object.keys(SYMBOLS).map((key) => ({ key: key, label: SYMBOLS[key].label })),

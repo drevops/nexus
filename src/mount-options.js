@@ -6,6 +6,9 @@
  * title. `theme` picks the light or the dark theme, and without it the app
  * takes the stored or the system theme.
  *
+ * `links` holds a link for any entity or field, as `{ url, label }` keyed by
+ * graph id, such as `node.article` or `field:node.article:field_tags`.
+ *
  * `stylesheet` is the URL of `nexus.css` and `baseUrl` the folder Nexus's own
  * files load from: the templates, the agent skill and the manual's images.
  * Both resolve against the page, like any URL in it. Their defaults resolve
@@ -17,9 +20,11 @@
  * pressed with nothing focused.
  */
 
-export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage'];
+export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'links', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage'];
 
 export const THEMES = ['light', 'dark'];
+
+const LINK_PROTOCOLS = ['http:', 'https:'];
 
 /**
  * Returns the complete options of a mount, or throws an Error that names the
@@ -40,10 +45,15 @@ export function readMountOptions(options, urls) {
     throw new Error('Annotations apply to a config only.');
   }
 
+  if (given.links !== undefined && given.document === undefined && given.config === undefined) {
+    throw new Error('Links apply to a document or a config only.');
+  }
+
   return {
     document: readObject(given.document, 'The document must be an object.'),
     config: readObject(given.config, 'The config must be an object keyed by config name.'),
     annotations: readObject(given.annotations, 'The annotations must be an object.'),
+    links: readLinks(given.links, urls.pageUrl),
     title: readTitle(given.title),
     theme: readTheme(given.theme),
     stylesheet:
@@ -101,6 +111,37 @@ function readObject(value, message) {
   }
 
   return value;
+}
+
+// Returns the links with absolute URLs, which it reads back unchanged.
+function readLinks(value, pageUrl) {
+  const links = readObject(value, 'The links must be an object keyed by node id.');
+
+  return links && Object.fromEntries(Object.entries(links).map(([id, link]) => [id, readLink(id, link, pageUrl)]));
+}
+
+function readLink(id, value, pageUrl) {
+  const name = 'The link of "' + id + '"';
+  const { url, label } = readObject(value, name + ' must be an object with a url and a label.') || {};
+
+  if (typeof label !== 'string' || !label.trim()) {
+    throw new Error(name + ' must have a label.');
+  }
+
+  // A blank URL resolves to the page itself.
+  if (typeof url !== 'string' || !url.trim() || !URL.canParse(url, pageUrl)) {
+    throw new Error(name + ' must have a URL.');
+  }
+
+  // The parser drops the control characters, tabs and line breaks a browser
+  // ignores in a scheme, so only the parsed URL shows the scheme it opens.
+  const parsed = new URL(url, pageUrl);
+
+  if (!LINK_PROTOCOLS.includes(parsed.protocol)) {
+    throw new Error(name + ' must have an http or https URL.');
+  }
+
+  return { url: parsed.href, label: label };
 }
 
 function readTitle(value) {

@@ -197,6 +197,22 @@ function refTargets(fieldId) {
     .map((e) => e.target().id());
 }
 
+// The host page's link for a node. It opens a new tab, because leaving the
+// page loses the unsaved diagram.
+function HostLink({ id }) {
+  const link = getController().hostLink(id);
+
+  if (!link) {
+    return null;
+  }
+
+  return html`<p class="insp__hostlink">
+    <a href=${link.url} target="_blank" rel="noopener" data-host-link title=${'Open ' + link.url + ' in a new tab'}
+      ><span>${link.label}</span><span dangerouslySetInnerHTML=${{ __html: icon('external-link', 14) }}></span
+    ></a>
+  </p>`;
+}
+
 export function EntityForm({ id }) {
   const node = cy().getElementById(id);
   const [label, setLabel] = useState(node.data('label'));
@@ -218,6 +234,7 @@ export function EntityForm({ id }) {
 
   return html` <div class="insp" tabindex="-1" ref=${formRef}>
     <p class="insp__title">Entity</p>
+    <${HostLink} id=${id} />
     <${Row} label="Label">
       <sl-input
         size="small"
@@ -343,6 +360,7 @@ export function FieldForm({ id }) {
 
   return html` <div class="insp">
     <p class="insp__title">Field</p>
+    <${HostLink} id=${id} />
     <${Row} label="Label"
       ><sl-input
         size="small"
