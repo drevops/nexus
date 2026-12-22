@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { configMin } from '../fixtures/config-min.js';
-import { activeLevel, entityCount, exploreFrom, openFrom, pagePosition, waitForGraph } from './helpers.js';
+import { checkDiagram } from '../../scripts/lib/diagram-check.mjs';
+import { activeLevel, downloadFrom, entityCount, exploreFrom, nodePositions, openFrom, pagePosition, waitForGraph } from './helpers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UMAMI = JSON.parse(readFileSync(join(ROOT, 'templates', 'umami.nexus.json'), 'utf8'));
@@ -39,6 +40,29 @@ function appStyle(page, selector, property) {
     .locator('#diagram ' + selector)
     .first()
     .evaluate((element, name) => getComputedStyle(element)[name], property);
+}
+
+function getDocument(page) {
+  return page.evaluate(() => window.nexusApp.getDocument());
+}
+
+// The message getDocument() throws with, or null.
+function getDocumentError(page) {
+  return page.evaluate(() => {
+    try {
+      window.nexusApp.getDocument();
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : 'Not an Error';
+    }
+  });
+}
+
+// Puts a node where no layout does.
+function moveArticle(page) {
+  return page.evaluate(() => {
+    window.__nexus.cy.getElementById('node.article').position({ x: -1234, y: 987 });
+  });
 }
 
 // The test page's window is shorter than the host page, and a pointer press
@@ -87,6 +111,107 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     });
 
     expect(error).toBe('No content types, vocabularies, media, paragraphs or blocks were found.');
+  });
+
+  for (const [name, options] of dataProviderDiagrams()) {
+    test('returns the document Save downloads for ' + name, async ({ page }) => {
+      expect(await mount(page, options)).toBeNull();
+      await waitForGraph(page);
+      await moveArticle(page);
+
+      const doc = await getDocument(page);
+      const saved = await downloadFrom(page, '#doc-save');
+
+      expect(doc).toEqual(JSON.parse(readFileSync(await saved.path(), 'utf8')));
+      expect(doc.title).toBe(options.title || UMAMI.title);
+      expect(doc.layout['node.article']).toEqual({ x: -1234, y: 987 });
+      expect(checkDiagram(doc).errors).toEqual([]);
+    });
+
+    test('opens the document it returned as the same diagram for ' + name, async ({ page }) => {
+      expect(await mount(page, options)).toBeNull();
+      await waitForGraph(page);
+      await moveArticle(page);
+
+      const doc = await getDocument(page);
+
+      await page.evaluate(() => window.nexusApp.openConfig({ 'node.type.other': { type: 'other', name: 'Other' } }));
+      await expect.poll(() => entityCount(page)).toBe(1);
+      await page.evaluate((returned) => window.nexusApp.openDocument(returned), doc);
+
+      expect(await getDocument(page)).toEqual(doc);
+      expect(await nodePositions(page)).toEqual(doc.layout);
+    });
+  }
+
+  test('returns a copy, so changing the document leaves the diagram alone', async ({ page }) => {
+    await mount(page, { config: CONFIG });
+    await waitForGraph(page);
+
+    const [before, after] = await page.evaluate(() => {
+      const empty = (value) => {
+        for (const key of Object.keys(value)) {
+          if (value[key] && typeof value[key] === 'object') {
+            empty(value[key]);
+          }
+
+          delete value[key];
+        }
+      };
+      const text = JSON.stringify(window.nexusApp.getDocument());
+
+      empty(window.nexusApp.getDocument());
+
+      return [text, JSON.stringify(window.nexusApp.getDocument())];
+    });
+
+    expect(before).toContain('"allowedValues":[{');
+    expect(after).toBe(before);
+  });
+
+  test('returns the whole diagram with its own layout during an explore view', async ({ page }) => {
+    await mount(page, { config: CONFIG });
+    await waitForGraph(page);
+
+    const before = await getDocument(page);
+
+    await exploreFrom(page, 'node.article');
+
+    expect((await getDocument(page)).entities).toEqual(before.entities);
+    expect((await getDocument(page)).layout).toEqual(before.layout);
+  });
+
+  test('returns no document until a diagram is open', async ({ page }) => {
+    expect(await mount(page, {})).toBeNull();
+    expect(await getDocumentError(page)).toBe('No diagram is open.');
+
+    await page.locator('#new-btn').click();
+    expect((await getDocument(page)).entities).toEqual([]);
+    expect(checkDiagram(await getDocument(page)).errors).toEqual([]);
+
+    // The landing screen covers the diagram and leaves it open.
+    await openFrom(page, 'import');
+    await expect(page.locator('#landing')).toBeVisible();
+    expect(await getDocumentError(page)).toBeNull();
+  });
+
+  test('returns no document while a comparison is open', async ({ page }) => {
+    await mount(page, { config: CONFIG });
+    await waitForGraph(page);
+
+    const before = await getDocument(page);
+
+    await page.setInputFiles('#compare-doc', { name: 'umami.nexus.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UMAMI)) });
+    await expect(page.locator('#changes')).toBeVisible();
+    expect(await getDocumentError(page)).toBe('The diagram has no document while a comparison is open.');
+
+    await page.locator('#compare-stop').click();
+    await expect(page.locator('#changes')).toHaveCount(0);
+
+    const after = await getDocument(page);
+
+    expect(after.entities).toEqual(before.entities);
+    expect(after.layout).toEqual(before.layout);
   });
 
   test('keeps the host page styles out of the app', async ({ page }) => {
@@ -338,6 +463,13 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(await mount(page, { document: UMAMI })).toBe('Nexus is already mounted on this page.');
   });
 });
+
+function dataProviderDiagrams() {
+  return [
+    ['a document', { document: UMAMI }],
+    ['config', { config: CONFIG, title: 'Host site' }],
+  ];
+}
 
 function dataProviderBadMounts() {
   return [

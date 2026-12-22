@@ -112,7 +112,7 @@ async function start(shadow, settings) {
   // A page that opens a diagram of its own needs no template.
   drawLanding({ download: !settings.document && !settings.config && !(settings.ownsPage && linkParams(window.location.hash)) });
 
-  const { openHostConfig, openHostDocument, startApp } = await import('./app.js');
+  const { hostDocument, openHostConfig, openHostDocument, startApp } = await import('./app.js');
 
   startApp({ theme: settings.theme });
 
@@ -126,6 +126,9 @@ async function start(shadow, settings) {
       const read = readMountOptions({ config: config, annotations: options.annotations, title: options.title }, urls());
 
       openHostConfig(read.config, { annotations: read.annotations, title: read.title });
+    },
+    getDocument() {
+      return hostDocument();
     },
   };
 
@@ -144,9 +147,12 @@ async function start(shadow, settings) {
  *
  * Resolves with `openDocument(doc, { title })` and `openConfig(config,
  * { annotations, title })`, which open another diagram later, each throwing
- * when it can't be drawn. Rejects on a bad container or option, which leaves
- * the page as it was, and on a stylesheet that fails to load, after which
- * the mount can run again. Rejects on any mount after 1 that drew the app.
+ * when it can't be drawn, and with `getDocument()`, which returns the open
+ * diagram as a saved document and throws while there is none to return.
+ *
+ * Rejects on a bad container or option, which leaves the page as it was, and
+ * on a stylesheet that fails to load, after which the mount can run again.
+ * Rejects on any mount after 1 that drew the app.
  */
 export async function mount(container, options) {
   if (mounted) {
