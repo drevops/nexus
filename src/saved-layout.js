@@ -1,5 +1,5 @@
 /**
- * Reads saved node positions (pure, no DOM).
+ * Writes and reads saved node positions (pure, no DOM).
  *
  * A layout holds an `{ x, y }` per node id, as the `layout` of a saved
  * document does. It comes from a file or a host page, so any entry can be
@@ -17,6 +17,16 @@ export const MAX_COORDINATE = 1e9;
 
 function isCoordinate(value) {
   return Number.isFinite(value) && Math.abs(value) <= MAX_COORDINATE;
+}
+
+/**
+ * Returns a node's position as a layout holds it, in whole units and within
+ * MAX_COORDINATE, so savedPositions() always reads it back.
+ */
+export function layoutPosition({ x, y }) {
+  const limited = (value) => Math.min(MAX_COORDINATE, Math.max(-MAX_COORDINATE, Math.round(value)));
+
+  return { x: limited(x), y: limited(y) };
 }
 
 /**

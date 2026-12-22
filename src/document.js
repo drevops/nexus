@@ -10,7 +10,7 @@
 import { ContentModel, Entity, Field, DEFAULT_TITLE, fieldSettingsData } from './model.js';
 import { applyAnnotations } from './annotations.js';
 import { allowedValueList, settingText } from './field-settings.js';
-import { savedPositions } from './saved-layout.js';
+import { layoutPosition, savedPositions } from './saved-layout.js';
 
 function splitId(id) {
   const index = id.indexOf('.');
@@ -56,8 +56,7 @@ export function documentFromGraph(cy, meta = {}) {
     if (node.data('group') === 'proxy' && node.style('display') === 'none') {
       return;
     }
-    const position = node.position();
-    layout[node.id()] = { x: Math.round(position.x), y: Math.round(position.y) };
+    layout[node.id()] = layoutPosition(node.position());
   });
 
   const fieldsByEntity = {};

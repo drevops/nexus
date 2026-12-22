@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_COORDINATE, savedPositions } from '../../src/saved-layout.js';
+import { MAX_COORDINATE, layoutPosition, savedPositions } from '../../src/saved-layout.js';
 
 const GOOD = { x: 10, y: -20.5 };
 
@@ -34,6 +34,25 @@ function dataProviderPositions() {
     ['a position that is undefined', undefined, null],
     ['a position in a list', [1, 2], null],
     ['a position as text', '1,2', null],
+  ];
+}
+
+test('writes positions it reads back unchanged', async (t) => {
+  for (const [name, position, expected] of dataProviderWrittenPositions()) {
+    await t.test(name, () => {
+      const layout = { 'node.article': layoutPosition(position) };
+
+      assert.deepEqual(layout, { 'node.article': expected });
+      assert.deepEqual(savedPositions(layout), layout);
+    });
+  }
+});
+
+function dataProviderWrittenPositions() {
+  return [
+    ['fractions', { x: 10.4, y: -20.6 }, { x: 10, y: -21 }],
+    ['the limit', { x: MAX_COORDINATE, y: -MAX_COORDINATE }, { x: MAX_COORDINATE, y: -MAX_COORDINATE }],
+    ['a node moved past the limit', { x: MAX_COORDINATE + 1, y: -MAX_COORDINATE - 250 }, { x: MAX_COORDINATE, y: -MAX_COORDINATE }],
   ];
 }
 
