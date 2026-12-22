@@ -1216,8 +1216,14 @@ function buildController(model, options = {}) {
 
   // Places each field in the free slot nearest its entity's lowest field, in
   // the same column, or right of an entity with no other field. `pending`
-  // holds the nodes with no position yet, which take no room.
+  // holds the nodes with no position yet, which take no room. A hidden field
+  // takes the room it needs once shown.
   function placeFields(fields, pending) {
+    const all = cy.nodes('[group="field"]');
+
+    // Cytoscape gives a hidden node an empty box.
+    all.removeClass('hidden');
+
     const taken = takenBoxes(pending);
     let waiting = pending;
 
@@ -1230,6 +1236,8 @@ function buildController(model, options = {}) {
       placeInColumn(field, lowest ? lowest.position('x') : beside, (lowest || entity).position('y'), taken);
       waiting = waiting.difference(field);
     });
+
+    applyVisibility(all);
   }
 
   // Places each visible proxy in the free slot of its field's proxy column
@@ -1260,11 +1268,13 @@ function buildController(model, options = {}) {
   // Moves the node to the slot of the column at x nearest y that overlaps no
   // taken box, and adds its own box to them.
   function placeInColumn(node, x, y, taken) {
-    // The taken boxes are bounding boxes, which extend past the outer size,
-    // so the slot is measured the same way.
-    const { w: width, h: height } = node.boundingBox();
-    const step = height + LAYOUT_SPACING.fields.nodeSep;
-    const slotBox = (dy) => ({ x1: x - width / 2, x2: x + width / 2, y1: y + dy - height / 2, y2: y + dy + height / 2 });
+    // The taken boxes are bounding boxes, which reach further below a node
+    // than above it when a machine name shows, so the slot is the node's own
+    // bounding box, moved.
+    const box = node.boundingBox();
+    const from = { ...node.position() };
+    const step = box.h + LAYOUT_SPACING.fields.nodeSep;
+    const slotBox = (dy) => ({ x1: box.x1 - from.x + x, x2: box.x2 - from.x + x, y1: box.y1 - from.y + y + dy, y2: box.y2 - from.y + y + dy });
     let offset = 0;
 
     // Offsets alternate below and above y (0, +1, -1, +2, -2... steps), so

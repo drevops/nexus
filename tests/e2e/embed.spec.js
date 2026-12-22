@@ -42,6 +42,8 @@ const SECRET_LINKS = {
 
 const SECRET = /secret-host|SecretLabel/;
 
+const TEXT_FIELD = { name: 'field_one', label: 'Text', fieldType: 'string', kind: 'single' };
+
 // Mounts Nexus on the host page's #diagram and keeps what it resolves with
 // as window.nexusApp. Returns the rejection's message, or null.
 function mount(page, options) {
@@ -361,6 +363,50 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(positions).toMatchObject(layout);
     expect(positions['proxy:' + ARTICLE_TAGS + '>taxonomy_term.tags'].x).toBeGreaterThan(positions[ARTICLE_TAGS].x);
     expect(await overlappingNodes(page)).toEqual([]);
+  });
+
+  test('places a field and its machine name clear of a node saved close below', async ({ page }) => {
+    await page.evaluate(() => window.localStorage.setItem('nexusSettings', JSON.stringify({ newDiagrams: { machineNames: true } })));
+    expect(await mount(page, {})).toBeNull();
+
+    for (let y = 60; y <= 130; y += 5) {
+      const doc = {
+        entities: [
+          { entityType: 'node', bundle: 'a', label: 'A', fields: [TEXT_FIELD, { ...TEXT_FIELD, name: 'field_two' }] },
+          { entityType: 'node', bundle: 'b', label: 'B', fields: [] },
+        ],
+        layout: { 'node.a': { x: 0, y: 0 }, 'field:node.a:field_one': { x: 200, y: 0 }, 'node.b': { x: 200, y: y } },
+      };
+
+      await page.evaluate((saved) => window.nexusApp.openDocument(saved), doc);
+      expect((await overlappingNodes(page)).filter((pair) => pair.includes('field_two'))).toEqual([]);
+    }
+  });
+
+  test('gives each hidden field without a saved position a slot of its own', async ({ page }) => {
+    const fields = ['field_one', 'field_two', 'field_three'].map((name) => ({ ...TEXT_FIELD, name: name, hidden: true }));
+    const doc = {
+      entities: ['a', 'b'].map((bundle) => ({ entityType: 'node', bundle: bundle, label: bundle, fields: fields })),
+      layout: { 'node.a': { x: 0, y: 0 }, 'field:node.a:field_one': { x: 200, y: 0 } },
+    };
+
+    expect(await mount(page, { document: doc })).toBeNull();
+    await waitForGraph(page);
+
+    const positions = await nodePositions(page);
+
+    expect(await page.evaluate(() => window.__nexus.cy.nodes('[group="field"]').filter(':visible').length)).toBe(0);
+
+    for (const bundle of ['a', 'b']) {
+      const [one, two, three] = fields.map((field) => positions['field:node.' + bundle + ':' + field.name]);
+
+      expect(one.x).toBeGreaterThan(positions['node.' + bundle].x);
+      expect(two.x).toBe(one.x);
+      expect(three.x).toBe(one.x);
+      expect(Math.abs(two.y - one.y)).toBeGreaterThan(25);
+      expect(Math.abs(three.y - one.y)).toBeGreaterThan(25);
+      expect(Math.abs(three.y - two.y)).toBeGreaterThan(25);
+    }
   });
 
   test('places a field right of an entity saved without any', async ({ page }) => {
