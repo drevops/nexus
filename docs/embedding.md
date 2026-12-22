@@ -57,13 +57,14 @@ When you copy only some files of a release, copy `dist/version.txt` too.
 | `document` | A saved `.nexus.json` document, as an object | None |
 | `config` | Parsed Drupal config, keyed by config name | None |
 | `annotations` | An [annotation overlay](annotations.md) for `config`, in the shape of `annotations.yml` | None |
+| `links` | [Links to your own pages](#link-entities-and-fields-to-your-pages) for entities and fields of the `document` or `config` | None |
 | `title` | The diagram's title | The document's title, or `Content model` for config |
 | `theme` | `light` or `dark` | The theme saved in the browser, or the system theme |
 | `stylesheet` | The address of `nexus.css` | `nexus.css` in the folder of `nexus.js` |
 | `baseUrl` | The address of the folder that holds `templates/`, `skills/` and `docs/assets/` | The parent of the folder that holds `nexus.js` |
 | `ownsPage` | `true` when Nexus is the whole page, as on Nexus's own site | `false` |
 
-`document` and `config` can't be passed together, and `annotations` applies to `config` only. A relative `stylesheet` or `baseUrl` resolves against your page.
+`document` and `config` can't be passed together, `annotations` applies to `config` only and `links` needs 1 of the 2. A relative `stylesheet` or `baseUrl` resolves against your page.
 
 `Nexus.mount()` returns a promise, which rejects with an `Error` that names the problem:
 
@@ -78,16 +79,52 @@ The promise resolves with an object. 2 of its functions replace the diagram on s
 
 | Function | Opens |
 |---|---|
-| `openDocument(doc, { title })` | A saved `.nexus.json` document |
-| `openConfig(config, { annotations, title })` | Parsed Drupal config, keyed by config name |
+| `openDocument(doc, { links, title })` | A saved `.nexus.json` document |
+| `openConfig(config, { annotations, links, title })` | Parsed Drupal config, keyed by config name |
 
-Each function throws an `Error` when the diagram can't be drawn, such as config with no bundle in it.
+Each function throws an `Error` when it can't use an option or draw the diagram, such as config with no bundle in it.
 
 ```js
 const nexus = await Nexus.mount('diagram', { config: siteConfig });
 
 nexus.openDocument(savedDocument, { title: 'Last release' });
 ```
+
+## Link entities and fields to your pages
+
+Pass `links` to take people from the diagram to the page where they manage a bundle or field. The [Inspector](inspector.md) shows the link at the top of the entity's or field's form, and the link opens in a new tab.
+
+```js
+Nexus.mount('diagram', {
+  config: siteConfig,
+  links: {
+    'node.article': {
+      url: '/admin/structure/types/manage/article',
+      label: 'Edit content type',
+    },
+    'field:node.article:field_tags': {
+      url: '/admin/structure/types/manage/article/fields/node.article.field_tags',
+      label: 'Edit field',
+    },
+  },
+});
+```
+
+Each key is a node id:
+
+- For an entity, join its type and bundle with a dot, such as `node.article`.
+- For a field, write `field:`, the entity's id, `:` and the field's machine name, such as `field:node.article:field_tags`.
+
+Each link needs 2 values:
+
+| Key | Value |
+|---|---|
+| `url` | An `http:` or `https:` address. A relative address resolves against your page |
+| `label` | The text of the link. Nexus shows any markup in it as text |
+
+Nexus ignores a link whose id isn't in the diagram. A link with a missing value or another kind of address, such as `javascript:`, fails with an `Error` that names the id, and the open diagram stays as it was.
+
+Links belong to the diagram you pass them with, so opening another diagram drops them. Nexus leaves them out of saved documents, `getDocument()` and exports. Renaming a machine name changes the node's id, so its link is gone until the rename is undone.
 
 ## Read the open diagram
 

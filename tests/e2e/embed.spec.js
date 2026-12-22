@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { configMin } from '../fixtures/config-min.js';
 import { checkDiagram } from '../../scripts/lib/diagram-check.mjs';
-import { activeLevel, downloadFrom, entityCount, exploreFrom, nodePositions, openFrom, pagePosition, waitForGraph } from './helpers.js';
+import { activeLevel, downloadFrom, entityCount, exploreFrom, nodePositions, openFrom, pagePosition, saveFrom, slFill, tapNode, waitForGraph } from './helpers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UMAMI = JSON.parse(readFileSync(join(ROOT, 'templates', 'umami.nexus.json'), 'utf8'));
@@ -12,6 +12,23 @@ const HOST_PAGE = '/tests/e2e/fixtures/embed/host.html';
 
 // Drupal's config names, as a module reads them from its config storage.
 const CONFIG = Object.fromEntries(Object.entries(configMin).map(([filename, data]) => [filename.replace(/\.yml$/, ''), data]));
+
+const ARTICLE = 'node.article';
+
+const ARTICLE_TAGS = 'field:node.article:field_tags';
+
+const LINKS = {
+  [ARTICLE]: { url: '/tests/e2e/fixtures/embed/host.html?edit=article', label: 'Edit content type' },
+  [ARTICLE_TAGS]: { url: 'https://example.com/tags', label: 'Edit field' },
+};
+
+// Links whose text appears nowhere else, for searching what the app writes.
+const SECRET_LINKS = {
+  [ARTICLE]: { url: 'https://secret-host.example/a', label: 'SecretLabel' },
+  [ARTICLE_TAGS]: { url: 'https://secret-host.example/b', label: 'SecretLabel' },
+};
+
+const SECRET = /secret-host|SecretLabel/;
 
 // Mounts Nexus on the host page's #diagram and keeps what it resolves with
 // as window.nexusApp. Returns the rejection's message, or null.
@@ -40,6 +57,18 @@ function appStyle(page, selector, property) {
     .locator('#diagram ' + selector)
     .first()
     .evaluate((element, name) => getComputedStyle(element)[name], property);
+}
+
+function hostLink(page) {
+  return page.locator('#inspector [data-host-link]');
+}
+
+// Mounts the diagram and inspects a node in Edit mode.
+async function inspectMounted(page, options, id) {
+  expect(await mount(page, options)).toBeNull();
+  await waitForGraph(page);
+  await page.locator('#mode-build').click();
+  await tapNode(page, id);
 }
 
 function getDocument(page) {
@@ -213,6 +242,162 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     expect(after.entities).toEqual(before.entities);
     expect(after.layout).toEqual(before.layout);
   });
+
+  for (const [name, options] of dataProviderDiagrams()) {
+    test('links the inspected entity and field of ' + name, async ({ page, baseURL }) => {
+      await inspectMounted(page, { ...options, links: LINKS }, ARTICLE);
+
+      const url = new URL(LINKS[ARTICLE].url, baseURL).href;
+
+      await expect(hostLink(page)).toHaveCount(1);
+      await expect(hostLink(page)).toHaveText('Edit content type');
+      await expect(hostLink(page)).toHaveAttribute('href', url);
+      await expect(hostLink(page)).toHaveAttribute('title', 'Open ' + url + ' in a new tab');
+
+      await tapNode(page, ARTICLE_TAGS);
+      await expect(hostLink(page)).toHaveCount(1);
+      await expect(hostLink(page)).toHaveText('Edit field');
+      await expect(hostLink(page)).toHaveAttribute('href', 'https://example.com/tags');
+    });
+  }
+
+  test('shows no link on a node without one and ignores ids the diagram lacks', async ({ page }) => {
+    const links = { ...LINKS, 'node.missing': { url: '/missing', label: 'Missing' }, 'field:node.article:field_missing': { url: '/missing', label: 'Missing' } };
+
+    await inspectMounted(page, { config: CONFIG, links: links }, 'taxonomy_term.tags');
+    await expect(page.locator('#inspector [data-machine-name]')).toHaveJSProperty('value', 'tags');
+    await expect(hostLink(page)).toHaveCount(0);
+    expect(await entityCount(page)).toBe(7);
+
+    await tapNode(page, ARTICLE);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+  });
+
+  test('shows no link when the host passes none', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG }, ARTICLE);
+
+    await expect(page.locator('#inspector [data-machine-name]')).toHaveJSProperty('value', 'article');
+    await expect(hostLink(page)).toHaveCount(0);
+  });
+
+  test('opens a link in a new tab that cannot reach the host page', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG, links: LINKS }, ARTICLE);
+
+    const [tab] = await Promise.all([page.waitForEvent('popup'), hostLink(page).click()]);
+
+    await tab.waitForLoadState();
+    expect(new URL(tab.url()).search).toBe('?edit=article');
+    expect(await tab.evaluate(() => window.opener)).toBeNull();
+    expect(new URL(page.url()).search).toBe('');
+    expect(await entityCount(page)).toBe(7);
+  });
+
+  test('draws a link label as text', async ({ page }) => {
+    const label = '<img src="x" onerror="window.hacked = true"><b>Edit</b> &amp;';
+
+    await inspectMounted(page, { config: CONFIG, links: { [ARTICLE]: { url: '/"onmouseover="window.hacked=true', label: label } } }, ARTICLE);
+
+    await expect(hostLink(page)).toHaveText(label);
+    await expect(hostLink(page).locator('img, b')).toHaveCount(0);
+    await hostLink(page).hover();
+    expect(await hostLink(page).getAttribute('onmouseover')).toBeNull();
+    expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+  });
+
+  test('keeps the open diagram and its links when a later link is unsafe', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG, links: LINKS }, ARTICLE);
+
+    const messages = await page.evaluate((config) => {
+      const links = { 'node.article': { url: 'java\nscript:alert(1)', label: 'Edit' } };
+
+      return [() => window.nexusApp.openConfig(config, { links }), () => window.nexusApp.openDocument({ entities: [] }, { links })].map((open) => {
+        try {
+          open();
+          return null;
+        } catch (e) {
+          return e.message;
+        }
+      });
+    }, CONFIG);
+
+    expect(messages).toEqual(Array(2).fill('The link of "node.article" must have an http or https URL.'));
+    expect(await entityCount(page)).toBe(7);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+  });
+
+  test('drops the links when another diagram opens and takes its own', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG, links: LINKS }, ARTICLE);
+    await expect(hostLink(page)).toHaveCount(1);
+
+    const inspectArticle = async () => {
+      await page.locator('#mode-build').click();
+      await tapNode(page, ARTICLE);
+      await expect(page.locator('#inspector [data-machine-name]')).toHaveJSProperty('value', 'article');
+    };
+
+    await page.evaluate((config) => window.nexusApp.openConfig(config), CONFIG);
+    await inspectArticle();
+    await expect(hostLink(page)).toHaveCount(0);
+
+    await page.evaluate(
+      ([config, links]) => window.nexusApp.openConfig(config, { links: links }),
+      [CONFIG, { [ARTICLE]: { url: '/later', label: 'Edit later' } }],
+    );
+    await inspectArticle();
+    await expect(hostLink(page)).toHaveText('Edit later');
+
+    // A diagram the user opens drops them too.
+    await page.setInputFiles('#doc-open', { name: 'umami.nexus.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UMAMI)) });
+    await expect(page.locator('#diagram-title')).toHaveJSProperty('value', UMAMI.title);
+    await inspectArticle();
+    await expect(hostLink(page)).toHaveCount(0);
+
+    await page.evaluate(([doc, links]) => window.nexusApp.openDocument(doc, { links: links }), [UMAMI, LINKS]);
+    await inspectArticle();
+    await expect(hostLink(page)).toHaveText('Edit content type');
+  });
+
+  test('drops the link of a renamed entity until the rename is undone', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG, links: LINKS }, ARTICLE);
+    await slFill(page, '#inspector [data-label]', 'Story');
+    await expect(hostLink(page)).toHaveCount(1);
+
+    await page.evaluate(() => {
+      const input = document.getElementById('diagram').shadowRoot.querySelector('#inspector [data-machine-name]');
+
+      input.value = 'story';
+      input.dispatchEvent(new CustomEvent('sl-change'));
+    });
+    await expect(page.locator('#inspector [data-machine-name]')).toHaveJSProperty('value', 'story');
+    await expect(hostLink(page)).toHaveCount(0);
+
+    await page.locator('#undo').click();
+    await tapNode(page, ARTICLE);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+  });
+
+  test('keeps links out of the returned document', async ({ page }) => {
+    await inspectMounted(page, { config: CONFIG, links: SECRET_LINKS }, ARTICLE);
+    await expect(hostLink(page)).toHaveText('SecretLabel');
+
+    const doc = await getDocument(page);
+
+    expect(checkDiagram(doc).errors).toEqual([]);
+    expect(JSON.stringify(doc)).not.toMatch(SECRET);
+  });
+
+  for (const format of ['json', 'svg', 'csv', 'bundles-csv', 'references-csv', 'md', 'html', 'mermaid', 'dot']) {
+    test('keeps links out of the ' + format + ' file', async ({ page }) => {
+      await inspectMounted(page, { config: CONFIG, links: SECRET_LINKS }, ARTICLE);
+      await expect(hostLink(page)).toHaveText('SecretLabel');
+
+      const saved = await saveFrom(page, format);
+      const text = readFileSync(await saved.path(), 'utf8');
+
+      expect(text).toMatch(/article/i);
+      expect(text).not.toMatch(SECRET);
+    });
+  }
 
   test('keeps the host page styles out of the app', async ({ page }) => {
     await mount(page, { document: UMAMI, theme: 'light' });
@@ -478,9 +663,16 @@ function dataProviderBadMounts() {
       'an unknown option',
       'diagram',
       { colour: 'red' },
-      'Nexus.mount() has no option "colour". It takes document, config, annotations, title, theme, stylesheet, baseUrl and ownsPage.',
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, links, title, theme, stylesheet, baseUrl and ownsPage.',
     ],
     ['a document and a config', 'diagram', { document: {}, config: {} }, 'Nexus.mount() takes a document or a config, not both.'],
+    [
+      'a link that runs a script',
+      'diagram',
+      { config: CONFIG, links: { 'node.article': { url: ' JaVa\tScript:alert(1)', label: 'Edit' } } },
+      'The link of "node.article" must have an http or https URL.',
+    ],
+    ['links without a diagram', 'diagram', { links: {} }, 'Links apply to a document or a config only.'],
     ['an unknown theme', 'diagram', { theme: 'blue' }, 'The theme must be light or dark.'],
   ];
 }

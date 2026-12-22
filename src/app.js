@@ -486,9 +486,9 @@ function saveMarkdown(controller, title) {
   exportMarkdown(documentMarkdown(doc, { diagram: diagram }), title);
 }
 
-function showDocument(data, origin) {
+function showDocument(data, origin, { links = null } = {}) {
   const doc = documentToModel(data);
-  showDiagram(doc.modelData, { layout: doc.layout, colors: doc.colors, symbols: doc.symbols, customTypes: doc.customTypes }, origin);
+  showDiagram(doc.modelData, { layout: doc.layout, colors: doc.colors, symbols: doc.symbols, customTypes: doc.customTypes, links: links }, origin);
   if (doc.ui) {
     importLayout(doc.ui);
   }
@@ -807,11 +807,11 @@ export function startApp({ theme = null } = {}) {
 }
 
 /**
- * Opens a saved `.nexus.json` document a host page hands over. Throws when
- * the document can't be drawn.
+ * Opens a saved `.nexus.json` document a host page hands over, with optional
+ * links keyed by graph id. Throws when the document can't be drawn.
  */
-export function openHostDocument(doc, { title = null } = {}) {
-  showDocument(title === null ? doc : { ...doc, title: title }, 'Opened from the host page');
+export function openHostDocument(doc, { links = null, title = null } = {}) {
+  showDocument(title === null ? doc : { ...doc, title: title }, 'Opened from the host page', { links: links });
 }
 
 /**
@@ -837,14 +837,15 @@ export function hostDocument() {
 
 /**
  * Opens parsed Drupal config a host page hands over, keyed by config name,
- * with an optional annotation overlay. Throws when it holds no entity.
+ * with an optional annotation overlay and links keyed by graph id. Throws when
+ * it holds no entity.
  */
-export function openHostConfig(config, { annotations = null, title = null } = {}) {
+export function openHostConfig(config, { annotations = null, links = null, title = null } = {}) {
   const data = configModelData(config, annotations, NO_ENTITIES_FOUND);
 
   if (title !== null) {
     data.meta.title = title;
   }
 
-  showDiagram(data, {}, 'Opened from the host page');
+  showDiagram(data, { links: links }, 'Opened from the host page');
 }

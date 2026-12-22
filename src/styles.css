@@ -2935,6 +2935,30 @@ sl-button[hidden] {
   color: var(--muted);
 }
 
+.insp__hostlink {
+  margin: 0 0 0.7rem;
+  font-size: 0.82rem;
+}
+
+.insp__hostlink a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.insp__hostlink a:hover,
+.insp__hostlink a:focus-visible {
+  text-decoration: underline;
+}
+
+.insp__hostlink .icon {
+  display: block;
+}
+
 .insp__row {
   display: flex;
   align-items: center;
