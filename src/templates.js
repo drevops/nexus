@@ -18,7 +18,7 @@ export const TEMPLATES = [
   {
     id: 'drupal-cms',
     label: 'Drupal CMS',
-    version: '2.3.1',
+    version: '2.3.2',
     summary: 'Byte site template: blog, pages, media',
     icon: 'droplet',
     color: '#0678be',
@@ -40,7 +40,7 @@ export const TEMPLATES = [
       {
         name: 'Drupal CMS',
         repo: 'https://git.drupalcode.org/project/drupal_cms.git',
-        ref: '2.3.1',
+        ref: '2.3.2',
         paths: ['recipes/drupal_cms_site_template_base/config', 'recipes/drupal_cms_forms/config', 'recipes/drupal_cms_search/config'],
       },
       {
