@@ -118,14 +118,15 @@ async function start(shadow, settings) {
 
   const api = {
     openDocument(doc, options = {}) {
-      const read = readMountOptions({ document: doc, links: options.links, title: options.title }, urls());
+      const read = readMountOptions({ document: doc, layout: options.layout, links: options.links, title: options.title }, urls());
 
       openHostDocument(read.document, { links: read.links, title: read.title });
     },
     openConfig(config, options = {}) {
-      const read = readMountOptions({ config: config, annotations: options.annotations, links: options.links, title: options.title }, urls());
+      const { annotations, layout, links, title } = options;
+      const read = readMountOptions({ config, annotations, layout, links, title }, urls());
 
-      openHostConfig(read.config, { annotations: read.annotations, links: read.links, title: read.title });
+      openHostConfig(read.config, { annotations: read.annotations, layout: read.layout, links: read.links, title: read.title });
     },
     getDocument() {
       return hostDocument();
@@ -137,7 +138,7 @@ async function start(shadow, settings) {
   if (settings.document) {
     api.openDocument(settings.document, shared);
   } else if (settings.config) {
-    api.openConfig(settings.config, { ...shared, annotations: settings.annotations ?? undefined });
+    api.openConfig(settings.config, { ...shared, annotations: settings.annotations ?? undefined, layout: settings.layout ?? undefined });
   }
 
   return api;
@@ -148,7 +149,7 @@ async function start(shadow, settings) {
  * carries: see `src/mount-options.js`.
  *
  * Resolves with `openDocument(doc, { links, title })` and `openConfig(config,
- * { annotations, links, title })`, which open another diagram later, each
+ * { annotations, layout, links, title })`, which open another diagram later, each
  * throwing when it can't be drawn, and with `getDocument()`, which returns the
  * open diagram as a saved document and throws while there is none to return.
  *

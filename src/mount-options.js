@@ -6,6 +6,9 @@
  * title. `theme` picks the light or the dark theme, and without it the app
  * takes the stored or the system theme.
  *
+ * `layout` holds saved node positions for a config, as `{ x, y }` keyed by
+ * graph id like the `layout` of a saved document. A document has its own.
+ *
  * `links` holds a link for any entity or field, as `{ url, label }` keyed by
  * graph id, such as `node.article` or `field:node.article:field_tags`.
  *
@@ -20,7 +23,9 @@
  * pressed with nothing focused.
  */
 
-export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'links', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage'];
+import { savedPositions } from './saved-layout.js';
+
+export const MOUNT_OPTIONS = ['document', 'config', 'annotations', 'layout', 'links', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage'];
 
 export const THEMES = ['light', 'dark'];
 
@@ -45,6 +50,10 @@ export function readMountOptions(options, urls) {
     throw new Error('Annotations apply to a config only.');
   }
 
+  if (given.layout !== undefined && given.config === undefined) {
+    throw new Error('A layout applies to a config only.');
+  }
+
   if (given.links !== undefined && given.document === undefined && given.config === undefined) {
     throw new Error('Links apply to a document or a config only.');
   }
@@ -53,6 +62,7 @@ export function readMountOptions(options, urls) {
     document: readObject(given.document, 'The document must be an object.'),
     config: readObject(given.config, 'The config must be an object keyed by config name.'),
     annotations: readObject(given.annotations, 'The annotations must be an object.'),
+    layout: readLayout(given.layout),
     links: readLinks(given.links, urls.pageUrl),
     title: readTitle(given.title),
     theme: readTheme(given.theme),
@@ -111,6 +121,12 @@ function readObject(value, message) {
   }
 
   return value;
+}
+
+function readLayout(value) {
+  const layout = readObject(value, 'The layout must be an object keyed by node id.');
+
+  return layout && savedPositions(layout);
 }
 
 // Returns the links with absolute URLs, which it reads back unchanged.

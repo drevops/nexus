@@ -76,6 +76,12 @@ test('rebuilds a model from a Nexus document', () => {
   assert.equal(colors.paragraph, '#112233');
 });
 
+test('leaves out saved positions it cannot use', () => {
+  const layout = { ...DOC.layout, 'taxonomy_term.tags': { x: null, y: 5 }, api1: 'left' };
+
+  assert.deepEqual(documentToModel({ ...DOC, layout: layout }).layout, DOC.layout);
+});
+
 test('opens a document without a text title under the default title', async (t) => {
   for (const [name, title] of dataProviderUntitledDocument()) {
     await t.test(name, () => {
