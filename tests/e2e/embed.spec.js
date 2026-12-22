@@ -331,6 +331,17 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
     await expect(page.locator('#diagram-title')).toHaveJSProperty('value', 'Content model');
   });
 
+  test('draws the panels of a comparison the host starts as soon as the mount resolves', async ({ page }) => {
+    await page.evaluate(
+      ([config, later]) => window.Nexus.mount('diagram', { config }).then((app) => app.compareConfig(later, { title: 'Sync directory' })),
+      [CONFIG, LATER_CONFIG],
+    );
+
+    await expect(page.locator('#changes .changes__source')).toHaveText('Compared with Sync directory');
+    await expect(changeRow(page, 'node.event')).toHaveAttribute('data-change', 'added');
+    await expect(page.locator('#legend .legend__item[data-change]')).toHaveText(['Added', 'Removed', 'Changed']);
+  });
+
   test('brings the diagram back with its layout and links after a comparison the host started', async ({ page }) => {
     const layout = await savedLayout(page, CONFIG);
 
