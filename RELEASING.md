@@ -10,7 +10,7 @@ Every push to `main` runs the **Draft release notes** workflow. It keeps a draft
 
 The release workflow runs 3 jobs:
 
-1. **Build** stops when the tag isn't a version or the tagged commit isn't on `main`. It installs the dependencies and stamps the tag as the app version in `src/version.js`. `npm run assemble` then builds `dist/nexus.js` and `dist/nexus.css` and assembles them with `index.html`, `llms.txt`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon. It packs and checksums the site, attests the provenance of the files and verifies each file against that attestation with `gh attestation verify`.
+1. **Build** stops when the tag isn't a version or the tagged commit isn't on `main`. It installs the dependencies and stamps the tag as the app version in `src/version.js`. `npm run assemble` then builds `dist/nexus.js`, `dist/nexus.css` and `dist/version.txt` and assembles them with `index.html`, `llms.txt`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon. It packs and checksums the site, attests the provenance of the files and verifies each file against that attestation with `gh attestation verify`.
 2. **Publish** checks that the tag still points to the commit it built. It attaches the files to Release Drafter's draft and publishes the release. When the draft carries a different guessed version, the job renames it to the tag. With no draft, it creates one.
 3. **Deploy** deploys the site to GitHub Pages, which serves it at https://nexus.drevops.com.
 
@@ -18,7 +18,7 @@ In the following filenames, `TAG` is the version tag. Every release attaches 4 f
 
 | File | Contents |
 |---|---|
-| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with `dist/nexus.js` and `dist/nexus.css`. Its files sit at the archive's root, so Composer can install it as a `tar` dist |
+| `nexus-TAG.tar.gz` | The site exactly as GitHub Pages serves it, with `dist/nexus.js`, `dist/nexus.css` and `dist/version.txt`, which holds the tag. Its files sit at the archive's root, so Composer can install it as a `tar` dist |
 | `checksums.txt` | The SHA-256 checksum of every file in the site |
 | `nexus-TAG.sha256` | The SHA-256 checksums of `nexus-TAG.tar.gz` and `checksums.txt` |
 | `nexus-TAG.intoto.jsonl` | The signed build provenance attestation of the other 3 files |

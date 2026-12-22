@@ -3,7 +3,7 @@
 
 ## System
 Nexus is a static web app that draws a Drupal site's content model from exported configuration. It runs entirely in the browser, with no backend and no server-side state.
-`npm run build` bundles `src/` and the vendored libraries in `assets/vendor/` into `dist/nexus.js` and `dist/nexus.css`. `npm run assemble` copies `index.html`, `llms.txt`, `dist/`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon into `_site/`.
+`npm run build` bundles `src/` and the vendored libraries in `assets/vendor/` into `dist/nexus.js` and `dist/nexus.css`, and writes the version to `dist/version.txt`. `npm run assemble` copies `index.html`, `llms.txt`, `dist/`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon into `_site/`.
 `.github/workflows/release.yml` publishes `_site/` as a release archive and deploys it to GitHub Pages at https://nexus.drevops.com, a public site with no login. Pull requests deploy previews to Netlify. Other pages embed the app through `Nexus.mount()` in `dist/nexus.js`.
 The drevops maintainers operate the repository, the releases and the site (assumed). Each user works alone in 1 browser tab, and the app keeps its settings in that origin's `localStorage`.
 `tests/`, `scripts/`, `.claude/` and the Markdown in `docs/` don't run in the shipped app. `skills/` ships as text for AI agents and never runs in the page.

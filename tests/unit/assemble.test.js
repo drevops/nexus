@@ -1,12 +1,13 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEMPLATES, templatePath } from '../../src/templates.js';
 import { SKILL_PATH, skillUrl } from '../../src/agent-skill.js';
 import { MANUAL_PAGES } from '../../src/manual.js';
-import { BUILD_DIR, BUILD_FILES } from '../../scripts/lib/build.mjs';
+import { VERSION } from '../../src/version.js';
+import { BUILD_DIR, BUILD_FILES, VERSION_FILE } from '../../scripts/lib/build.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SITE = join(ROOT, '_site');
@@ -20,6 +21,11 @@ test('ships every file index.html loads, which is the built app and its icon', (
 
   assert.deepEqual(refs.sort(), ['assets/favicon.svg', ...BUILD_FILES.map((file) => BUILD_DIR + '/' + file)].sort());
   refs.forEach((ref) => assert.ok(existsSync(join(SITE, ref)), ref + ' is missing from _site'));
+});
+
+test('ships the version in a file beside the built app', () => {
+  assert.deepEqual(readdirSync(join(SITE, BUILD_DIR)).sort(), [...BUILD_FILES, VERSION_FILE].sort());
+  assert.equal(readFileSync(join(SITE, BUILD_DIR, VERSION_FILE), 'utf8'), VERSION + '\n');
 });
 
 test('ships no source or vendored file, since the build bundles them', () => {

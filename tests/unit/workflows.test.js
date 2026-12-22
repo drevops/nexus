@@ -13,7 +13,7 @@ const DIR = join(ROOT, '.github', 'workflows');
 const TMP = join(ROOT, '.artifacts', 'tmp');
 
 // A site with a hidden file and nested folders, packed by the release step.
-const SITE_FILES = ['index.html', 'dist/nexus.js', 'dist/nexus.css', 'assets/favicon.svg', 'docs/assets/a.png', '.nojekyll'];
+const SITE_FILES = ['index.html', 'dist/nexus.js', 'dist/nexus.css', 'dist/version.txt', 'assets/favicon.svg', 'docs/assets/a.png', '.nojekyll'];
 const ARCHIVE_ENTRIES = [
   '.nojekyll',
   'assets/',
@@ -21,6 +21,7 @@ const ARCHIVE_ENTRIES = [
   'dist/',
   'dist/nexus.css',
   'dist/nexus.js',
+  'dist/version.txt',
   'docs/',
   'docs/assets/',
   'docs/assets/a.png',
