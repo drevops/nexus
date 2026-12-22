@@ -8,6 +8,7 @@ const DEFAULTS = {
   document: null,
   config: null,
   annotations: null,
+  layout: null,
   links: null,
   title: null,
   theme: null,
@@ -17,7 +18,7 @@ const DEFAULTS = {
 };
 
 test('lists the options and themes it reads', () => {
-  assert.deepEqual(MOUNT_OPTIONS, ['document', 'config', 'annotations', 'links', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage']);
+  assert.deepEqual(MOUNT_OPTIONS, ['document', 'config', 'annotations', 'layout', 'links', 'title', 'theme', 'stylesheet', 'baseUrl', 'ownsPage']);
   assert.deepEqual(THEMES, ['light', 'dark']);
 });
 
@@ -33,6 +34,7 @@ function dataProviderMountOptions() {
   const doc = { version: 1, title: 'Site', entities: [] };
   const config = { 'node.type.article': { name: 'Article' } };
   const annotations = { entities: {} };
+  const layout = { 'node.article': { x: 10, y: -20.5 } };
 
   return [
     ['no options', undefined, {}],
@@ -43,6 +45,13 @@ function dataProviderMountOptions() {
       'a config with annotations and a title',
       { config: config, annotations: annotations, title: 'My site' },
       { config: config, annotations: annotations, title: 'My site' },
+    ],
+    ['a config with a layout', { config: config, layout: layout }, { config: config, layout: layout }],
+    ['a config with an empty layout', { config: config, layout: {} }, { config: config, layout: {} }],
+    [
+      'a layout with positions it cannot use',
+      { config: config, layout: { ...layout, 'node.page': { x: NaN, y: 0 }, 'node.other': null } },
+      { config: config, layout: layout },
     ],
     ['a document with a title', { document: doc, title: 'Renamed' }, { document: doc, title: 'Renamed' }],
     ['the light theme', { theme: 'light' }, { theme: 'light' }],
@@ -85,7 +94,7 @@ function dataProviderInvalidOptions() {
     [
       'an unknown option',
       { theme: 'dark', colour: 'red' },
-      'Nexus.mount() has no option "colour". It takes document, config, annotations, links, title, theme, stylesheet, baseUrl and ownsPage.',
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, layout, links, title, theme, stylesheet, baseUrl and ownsPage.',
     ],
     ['a document and a config', { document: doc, config: config }, 'Nexus.mount() takes a document or a config, not both.'],
     ['a document that is not an object', { document: '{"entities":[]}' }, 'The document must be an object.'],
@@ -94,6 +103,11 @@ function dataProviderInvalidOptions() {
     ['a config that is not an object', { config: 'node.type.article' }, 'The config must be an object keyed by config name.'],
     ['a config in a list', { config: [config] }, 'The config must be an object keyed by config name.'],
     ['annotations without a config', { document: doc, annotations: {} }, 'Annotations apply to a config only.'],
+    ['a layout with a document', { document: doc, layout: {} }, 'A layout applies to a config only.'],
+    ['a layout without a config', { layout: {} }, 'A layout applies to a config only.'],
+    ['a layout that is not an object', { config: config, layout: 'columns' }, 'The layout must be an object keyed by node id.'],
+    ['a layout in a list', { config: config, layout: [] }, 'The layout must be an object keyed by node id.'],
+    ['a null layout', { config: config, layout: null }, 'The layout must be an object keyed by node id.'],
     ['links without a diagram', { links: {} }, 'Links apply to a document or a config only.'],
     ['links that are not an object', { config: config, links: 'node.article' }, 'The links must be an object keyed by node id.'],
     ['links in a list', { document: doc, links: [] }, 'The links must be an object keyed by node id.'],

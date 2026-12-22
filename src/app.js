@@ -837,15 +837,15 @@ export function hostDocument() {
 
 /**
  * Opens parsed Drupal config a host page hands over, keyed by config name,
- * with an optional annotation overlay and links keyed by graph id. Throws when
- * it holds no entity.
+ * with an optional annotation overlay, and node positions and links keyed by
+ * graph id. Throws when it holds no entity.
  */
-export function openHostConfig(config, { annotations = null, links = null, title = null } = {}) {
+export function openHostConfig(config, { annotations = null, layout = null, links = null, title = null } = {}) {
   const data = configModelData(config, annotations, NO_ENTITIES_FOUND);
 
   if (title !== null) {
     data.meta.title = title;
   }
 
-  showDiagram(data, { links: links }, 'Opened from the host page');
+  showDiagram(data, { layout: layout, links: links }, 'Opened from the host page');
 }

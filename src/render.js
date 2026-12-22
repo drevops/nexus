@@ -1156,52 +1156,125 @@ function buildController(model, options = {}) {
     placeIslands(islands, packColumns(boxes, { w: cy.width(), h: cy.height() }, gap).positions);
   }
 
+  // Puts each node at its saved position and places the others around them.
+  // Runs the layout when no node has one.
   function applyLayout(layout) {
+    const isSaved = (node) => Object.hasOwn(layout, node.id());
+
+    if (!cy.nodes('[group != "proxy"]').some(isSaved)) {
+      refresh(true);
+
+      return;
+    }
+
     refresh(false);
-    cy.nodes().forEach((node) => {
-      if (layout[node.id()]) {
+    cy.nodes()
+      .filter(isSaved)
+      .forEach((node) => {
         node.position(layout[node.id()]);
-      }
-    });
-    // A saved layout leaves out hidden proxies (see documentFromGraph()).
-    placeProxies(cy.nodes('[group="proxy"]').filter((proxy) => !layout[proxy.id()]));
+      });
+    placeMissing(cy.nodes().filter((node) => !isSaved(node)));
     resetView();
     positionCaptions();
     positionNotes();
   }
 
+  // Places the nodes a saved layout lacks, leaving every other node where it
+  // is: a field or proxy beside the node it belongs to, and entities and
+  // annotations, with their own fields and proxies, right of the diagram.
+  function placeMissing(missing) {
+    const roots = missing.filter('[group="entity"], [group="annotation"]');
+    const owned = missing.filter((node) => roots.contains(cy.getElementById(node.data('entity'))));
+    const fresh = shown(roots.union(owned));
+    const fields = missing.filter('[group="field"]');
+
+    placeFields(fields.difference(owned), missing);
+    // A saved layout also leaves out hidden proxies (see documentFromGraph()).
+    placeProxies(missing.filter('[group="proxy"]').difference(owned), fresh);
+
+    if (fresh.nonempty()) {
+      packBeside(fresh.union(shown(fresh.edgesWith(fresh))), shown(cy.nodes()).difference(fresh));
+    }
+
+    // The layout of the new entities skips the fields the canvas hides.
+    const skipped = fields.intersection(owned).difference(fresh);
+
+    placeFields(skipped, skipped);
+  }
+
+  // Packs the islands of the elements right of the other nodes.
+  function packBeside(elements, others) {
+    const { options, gap } = layoutSettings();
+    const box = others.nonempty() ? others.boundingBox() : { x2: -gap.x, y1: 0 };
+
+    packIslands(elements, options, gap);
+
+    const packed = elements.nodes().boundingBox();
+
+    elements.nodes().shift({ x: box.x2 + gap.x - packed.x1, y: box.y1 - packed.y1 });
+  }
+
+  // Places each field in the free slot nearest its entity's lowest field, in
+  // the same column, or right of an entity with no other field. `pending`
+  // holds the nodes with no position yet, which take no room.
+  function placeFields(fields, pending) {
+    const taken = takenBoxes(pending);
+    let waiting = pending;
+
+    fields.forEach((field) => {
+      const entity = cy.getElementById(field.data('entity'));
+      const placed = cy.nodes('[group="field"]').filter((peer) => peer.data('entity') === entity.id() && !waiting.contains(peer));
+      const lowest = placed.nonempty() ? placed.max((peer) => peer.position('y')).ele : null;
+      const beside = entity.position('x') + (entity.outerWidth() + field.outerWidth()) / 2 + LAYOUT_SPACING.fields.rankSep;
+
+      placeInColumn(field, lowest ? lowest.position('x') : beside, (lowest || entity).position('y'), taken);
+      waiting = waiting.difference(field);
+    });
+  }
+
   // Places each visible proxy in the free slot of its field's proxy column
-  // nearest the field, clear of every other visible node. A hidden proxy is
-  // left to the layout run that shows it.
-  function placeProxies(proxies) {
+  // nearest the field, clear of every other visible node but those in
+  // `pending`, which have no position yet. A hidden proxy is left to the
+  // layout run that shows it.
+  function placeProxies(proxies, pending = cy.collection()) {
     const placing = shown(proxies);
     if (placing.empty()) {
       return;
     }
 
-    const taken = shown(cy.nodes())
-      .difference(placing)
-      .map((node) => node.boundingBox());
+    const taken = takenBoxes(placing.union(pending));
     placing.forEach((proxy) => {
       const field = proxy.incomers('node');
-      const x = proxyColumn(field, proxy, placing);
-      const y = field.position('y');
-      // The taken boxes are bounding boxes, which extend past the outer size,
-      // so the slot is measured the same way.
-      const { w: width, h: height } = proxy.boundingBox();
-      const step = height + LAYOUT_SPACING.fields.nodeSep;
-      const slotBox = (dy) => ({ x1: x - width / 2, x2: x + width / 2, y1: y + dy - height / 2, y2: y + dy + height / 2 });
-      let offset = 0;
 
-      // Offsets alternate below and above the field (0, +1, -1, +2, -2...
-      // steps), so its proxies centre on it.
-      while (taken.some((other) => overlaps(other, slotBox(offset)))) {
-        offset = offset > 0 ? -offset : step - offset;
-      }
-
-      proxy.position({ x: x, y: y + offset });
-      taken.push(slotBox(offset));
+      placeInColumn(proxy, proxyColumn(field, proxy, placing), field.position('y'), taken);
     });
+  }
+
+  // The boxes of the visible nodes but those in `pending`.
+  function takenBoxes(pending) {
+    return shown(cy.nodes())
+      .difference(pending)
+      .map((node) => node.boundingBox());
+  }
+
+  // Moves the node to the slot of the column at x nearest y that overlaps no
+  // taken box, and adds its own box to them.
+  function placeInColumn(node, x, y, taken) {
+    // The taken boxes are bounding boxes, which extend past the outer size,
+    // so the slot is measured the same way.
+    const { w: width, h: height } = node.boundingBox();
+    const step = height + LAYOUT_SPACING.fields.nodeSep;
+    const slotBox = (dy) => ({ x1: x - width / 2, x2: x + width / 2, y1: y + dy - height / 2, y2: y + dy + height / 2 });
+    let offset = 0;
+
+    // Offsets alternate below and above y (0, +1, -1, +2, -2... steps), so
+    // the nodes of a column centre on it.
+    while (taken.some((other) => overlaps(other, slotBox(offset)))) {
+      offset = offset > 0 ? -offset : step - offset;
+    }
+
+    node.position({ x: x, y: y + offset });
+    taken.push(slotBox(offset));
   }
 
   // A field's placed proxies fix its column. Otherwise the column clears the
@@ -1625,7 +1698,6 @@ function buildController(model, options = {}) {
   // diagram. When an added element joined an island the diagram already had,
   // the whole diagram is tidied as the Tidy button does.
   function placeCompared() {
-    const { options, gap } = layoutSettings();
     const islands = shown(cy.elements()).components();
     const isAdded = (island) => island.nodes().every((node) => node.hasClass(DIFF_CLASS[CHANGE_ADDED]));
     const fresh = islands.filter(isAdded).reduce((all, island) => all.union(island), cy.collection());
@@ -1633,13 +1705,7 @@ function buildController(model, options = {}) {
     const joined = rest.some((element) => element.hasClass(DIFF_CLASS[CHANGE_ADDED]));
 
     if (fresh.nonempty()) {
-      const box = rest.nodes().nonempty() ? rest.nodes().boundingBox() : { x2: -gap.x, y1: 0 };
-
-      packIslands(fresh, options, gap);
-
-      const packed = fresh.nodes().boundingBox();
-
-      fresh.nodes().shift({ x: box.x2 + gap.x - packed.x1, y: box.y1 - packed.y1 });
+      packBeside(fresh, rest.nodes());
     }
 
     if (joined) {
@@ -2589,11 +2655,7 @@ export function render(model, options = {}) {
   showLevel();
   controller.showTidyTarget();
 
-  if (options.layout && Object.keys(options.layout).length) {
-    controller.applyLayout(options.layout);
-  } else {
-    controller.refresh(true);
-  }
+  controller.applyLayout(options.layout || {});
 
   controller.rebuildCaptions();
   controller.rebuildNotes();

@@ -57,6 +57,7 @@ When you copy only some files of a release, copy `dist/version.txt` too.
 | `document` | A saved `.nexus.json` document, as an object | None |
 | `config` | Parsed Drupal config, keyed by config name | None |
 | `annotations` | An [annotation overlay](annotations.md) for `config`, in the shape of `annotations.yml` | None |
+| `layout` | [Saved node positions](#draw-config-with-a-saved-layout) for `config` | None |
 | `links` | [Links to your own pages](#link-entities-and-fields-to-your-pages) for entities and fields of the `document` or `config` | None |
 | `title` | The diagram's title | The document's title, or `Content model` for config |
 | `theme` | `light` or `dark` | The theme saved in the browser, or the system theme |
@@ -64,7 +65,7 @@ When you copy only some files of a release, copy `dist/version.txt` too.
 | `baseUrl` | The address of the folder that holds `templates/`, `skills/` and `docs/assets/` | The parent of the folder that holds `nexus.js` |
 | `ownsPage` | `true` when Nexus is the whole page, as on Nexus's own site | `false` |
 
-`document` and `config` can't be passed together, `annotations` applies to `config` only and `links` needs 1 of the 2. A relative `stylesheet` or `baseUrl` resolves against your page.
+`document` and `config` can't be passed together, `annotations` and `layout` apply to `config` only and `links` needs 1 of the 2. A relative `stylesheet` or `baseUrl` resolves against your page.
 
 `Nexus.mount()` returns a promise, which rejects with an `Error` that names the problem:
 
@@ -80,7 +81,7 @@ The promise resolves with an object. 2 of its functions replace the diagram on s
 | Function | Opens |
 |---|---|
 | `openDocument(doc, { links, title })` | A saved `.nexus.json` document |
-| `openConfig(config, { annotations, links, title })` | Parsed Drupal config, keyed by config name |
+| `openConfig(config, { annotations, layout, links, title })` | Parsed Drupal config, keyed by config name |
 
 Each function throws an `Error` when it can't use an option or draw the diagram, such as config with no bundle in it.
 
@@ -147,6 +148,35 @@ Each call returns a new copy, so changing the object leaves the diagram as it is
 
 - No diagram is open, such as when Nexus starts on its landing screen.
 - A [comparison](comparing.md) is open. **Save** is off then too.
+
+## Draw config with a saved layout
+
+Pass `layout` with `config` to draw a site's current config in the arrangement someone gave it. `layout` takes the `layout` of a saved document, from `getDocument()` or a `.nexus.json` file.
+
+This example draws the config with a stored document's layout. Replace `/diagrams/site.nexus.json` with the address of your document:
+
+```js
+const response = await fetch('/diagrams/site.nexus.json');
+const { layout } = await response.json();
+
+nexus.openConfig(siteConfig, { layout });
+```
+
+Each key of `layout` is a [node id](#link-entities-and-fields-to-your-pages), and each value holds the `x` and `y` of the node's center:
+
+```js
+const layout = {
+  'node.article': { x: 0, y: 0 },
+  'field:node.article:field_tags': { x: 200, y: 0 },
+};
+```
+
+Nexus draws each node with a saved position there, then places the others around them:
+
+- A new field goes in the free space nearest the lowest field of its entity.
+- A new bundle goes to the right of the diagram, together with its fields.
+
+Nexus ignores a position whose node isn't in the config. It also ignores a position whose `x` or `y` is missing, isn't a finite number or is more than 1,000,000 from 0. When no position is left, Nexus lays the whole diagram out.
 
 ## How Nexus behaves on your page
 

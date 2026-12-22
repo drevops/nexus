@@ -106,6 +106,37 @@ function moveArticle(page) {
   });
 }
 
+// The layout Nexus gives a config on its own, with the page loaded again.
+async function savedLayout(page, config) {
+  expect(await mount(page, { config: config })).toBeNull();
+  await waitForGraph(page);
+  await moveArticle(page);
+
+  const { layout } = await getDocument(page);
+
+  await page.goto(HOST_PAGE);
+
+  return layout;
+}
+
+function stringField(bundle, name) {
+  return { entity_type: 'node', bundle: bundle, field_name: name, label: 'Venue', required: false, field_type: 'string' };
+}
+
+// The pairs of visible nodes whose boxes overlap.
+function overlappingNodes(page) {
+  return page.evaluate(() => {
+    const nodes = window.__nexus.cy.nodes(':visible').map((node) => ({ id: node.id(), ...node.boundingBox() }));
+
+    return nodes.flatMap((a, index) =>
+      nodes
+        .slice(index + 1)
+        .filter((b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2)
+        .map((b) => a.id + ' | ' + b.id),
+    );
+  });
+}
+
 // The test page's window is shorter than the host page, and a pointer press
 // lands only on what is in view.
 async function scrollToApp(page) {
@@ -253,6 +284,160 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
 
     expect(after.entities).toEqual(before.entities);
     expect(after.layout).toEqual(before.layout);
+  });
+
+  test('draws config with the layout of the document it returned, together with links', async ({ page }) => {
+    expect(await mount(page, { config: CONFIG })).toBeNull();
+    await waitForGraph(page);
+    await moveArticle(page);
+
+    const { layout } = await getDocument(page);
+
+    await page.goto(HOST_PAGE);
+    await inspectMounted(page, { config: CONFIG, layout: layout, links: LINKS }, ARTICLE);
+    await expect(hostLink(page)).toHaveText('Edit content type');
+    expect(await nodePositions(page)).toEqual(layout);
+
+    // The next diagram takes its own layout, and none when it's given none.
+    const later = { ...layout, [ARTICLE]: { x: -2000, y: 50 } };
+
+    await page.evaluate(([config, saved]) => window.nexusApp.openConfig(config, { layout: saved }), [CONFIG, later]);
+    expect(await nodePositions(page)).toEqual(later);
+
+    await page.evaluate((config) => window.nexusApp.openConfig(config), CONFIG);
+    expect((await nodePositions(page))[ARTICLE]).not.toEqual(later[ARTICLE]);
+  });
+
+  test('keeps a saved layout for config that gained and lost bundles and fields since', async ({ page }) => {
+    const layout = await savedLayout(page, CONFIG);
+    const changed = {
+      ...Object.fromEntries(Object.entries(CONFIG).filter(([name]) => !name.includes('page') && !name.includes('field_summary'))),
+      'node.type.event': { type: 'event', name: 'Event' },
+      'field.storage.node.field_venue': { entity_type: 'node', field_name: 'field_venue', type: 'string', cardinality: 1 },
+      'field.field.node.event.field_venue': stringField('event', 'field_venue'),
+      'field.field.node.article.field_venue': stringField('article', 'field_venue'),
+      'field.field.node.event.field_tags': { ...CONFIG['field.field.node.article.field_tags'], bundle: 'event' },
+    };
+
+    expect(await mount(page, { config: changed, layout: layout })).toBeNull();
+    await waitForGraph(page);
+
+    const positions = await nodePositions(page);
+    const ids = Object.keys(positions);
+    const kept = ids.filter((id) => id in layout);
+
+    expect(ids).toEqual(
+      expect.arrayContaining(['node.event', 'field:node.event:field_venue', 'field:node.event:field_tags', 'field:node.article:field_venue']),
+    );
+    expect(ids).not.toContain('node.page');
+    expect(ids).not.toContain('field:node.article:field_summary');
+    expect(kept).toContain('paragraph.text');
+    expect(Object.fromEntries(kept.map((id) => [id, positions[id]]))).toEqual(Object.fromEntries(kept.map((id) => [id, layout[id]])));
+
+    // A new field joins the column of its entity's fields.
+    const column = kept.filter((id) => id.startsWith('field:node.article:field_')).map((id) => positions[id].x);
+
+    expect(column).toContain(positions['field:node.article:field_venue'].x);
+
+    // A new bundle and its fields go right of everything saved.
+    const right = Math.max(...kept.map((id) => positions[id].x));
+
+    for (const id of ids.filter((name) => name.includes('node.event'))) {
+      expect(positions[id].x).toBeGreaterThan(right);
+    }
+
+    expect(await overlappingNodes(page)).toEqual([]);
+  });
+
+  test('places a new reference field and its proxy clear of the saved nodes', async ({ page }) => {
+    const { 'field.field.node.article.field_tags': tags, ...without } = CONFIG;
+    const layout = await savedLayout(page, without);
+
+    expect(await mount(page, { config: { ...without, 'field.field.node.article.field_tags': tags }, layout: layout })).toBeNull();
+    await waitForGraph(page);
+
+    const positions = await nodePositions(page);
+
+    expect(positions).toMatchObject(layout);
+    expect(positions['proxy:' + ARTICLE_TAGS + '>taxonomy_term.tags'].x).toBeGreaterThan(positions[ARTICLE_TAGS].x);
+    expect(await overlappingNodes(page)).toEqual([]);
+  });
+
+  test('places a field right of an entity saved without any', async ({ page }) => {
+    const bare = { 'node.type.event': { type: 'event', name: 'Event' } };
+    const config = {
+      ...bare,
+      'field.storage.node.field_venue': { entity_type: 'node', field_name: 'field_venue', type: 'string', cardinality: 1 },
+      'field.field.node.event.field_venue': stringField('event', 'field_venue'),
+    };
+    // The base fields have no position either, so they join the column.
+    const layout = { 'node.event': { x: 500, y: -40 } };
+
+    expect(await mount(page, { config: config, layout: layout })).toBeNull();
+    await waitForGraph(page);
+
+    const positions = await nodePositions(page);
+
+    expect(positions['node.event']).toEqual(layout['node.event']);
+    expect(positions['field:node.event:field_venue'].x).toBeGreaterThan(560);
+    expect(await overlappingNodes(page)).toEqual([]);
+  });
+
+  test('draws config with unusable positions and ids it lacks as without them', async ({ page }) => {
+    expect(await mount(page, { config: CONFIG })).toBeNull();
+    await waitForGraph(page);
+
+    const plain = await nodePositions(page);
+
+    await page.goto(HOST_PAGE);
+
+    const error = await page.evaluate((config) => {
+      const layout = {
+        'node.missing': { x: 1, y: 2 },
+        'field:node.article:field_missing': { x: 3, y: 4 },
+        'node.article': { x: NaN, y: 0 },
+        'node.page': { x: 0, y: Infinity },
+        'taxonomy_term.tags': { x: '1', y: '2' },
+        'media.image': null,
+        'paragraph.text': { x: 1e300, y: 0 },
+        'paragraph.gallery': {},
+        ...JSON.parse('{"__proto__":{"x":5,"y":6},"constructor":{"x":7,"y":8}}'),
+      };
+
+      return window.Nexus.mount('diagram', { config, layout }).then(
+        () => null,
+        (e) => e.message,
+      );
+    }, CONFIG);
+
+    expect(error).toBeNull();
+    await waitForGraph(page);
+    expect(await nodePositions(page)).toEqual(plain);
+  });
+
+  test('keeps the open diagram when a later layout cannot be used', async ({ page }) => {
+    expect(await mount(page, { config: CONFIG })).toBeNull();
+    await waitForGraph(page);
+
+    const before = await nodePositions(page);
+    const messages = await page.evaluate(
+      ([config, doc]) =>
+        [
+          () => window.nexusApp.openDocument(doc, { layout: { 'node.article': { x: 0, y: 0 } } }),
+          () => window.nexusApp.openConfig(config, { layout: 'columns' }),
+        ].map((open) => {
+          try {
+            open();
+            return null;
+          } catch (e) {
+            return e instanceof Error ? e.message : 'Not an Error';
+          }
+        }),
+      [CONFIG, UMAMI],
+    );
+
+    expect(messages).toEqual(['A layout applies to a config only.', 'The layout must be an object keyed by node id.']);
+    expect(await nodePositions(page)).toEqual(before);
   });
 
   for (const [name, options] of dataProviderDiagrams()) {
@@ -682,7 +867,7 @@ function dataProviderBadMounts() {
       'an unknown option',
       'diagram',
       { colour: 'red' },
-      'Nexus.mount() has no option "colour". It takes document, config, annotations, links, title, theme, stylesheet, baseUrl and ownsPage.',
+      'Nexus.mount() has no option "colour". It takes document, config, annotations, layout, links, title, theme, stylesheet, baseUrl and ownsPage.',
     ],
     ['a document and a config', 'diagram', { document: {}, config: {} }, 'Nexus.mount() takes a document or a config, not both.'],
     [
@@ -691,6 +876,7 @@ function dataProviderBadMounts() {
       { config: CONFIG, links: { 'node.article': { url: ' JaVa\tScript:alert(1)', label: 'Edit' } } },
       'The link of "node.article" must have an http or https URL.',
     ],
+    ['a layout with a document', 'diagram', { document: UMAMI, layout: {} }, 'A layout applies to a config only.'],
     ['links without a diagram', 'diagram', { links: {} }, 'Links apply to a document or a config only.'],
     ['an unknown theme', 'diagram', { theme: 'blue' }, 'The theme must be light or dark.'],
   ];

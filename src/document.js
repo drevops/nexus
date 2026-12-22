@@ -10,6 +10,7 @@
 import { ContentModel, Entity, Field, DEFAULT_TITLE, fieldSettingsData } from './model.js';
 import { applyAnnotations } from './annotations.js';
 import { allowedValueList, settingText } from './field-settings.js';
+import { savedPositions } from './saved-layout.js';
 
 function splitId(id) {
   const index = id.indexOf('.');
@@ -147,7 +148,7 @@ export function documentToModel(doc) {
 
   return {
     modelData: model.toArray(),
-    layout: doc.layout && typeof doc.layout === 'object' ? doc.layout : {},
+    layout: savedPositions(doc.layout),
     colors: doc.colors && typeof doc.colors === 'object' ? doc.colors : {},
     symbols: doc.symbols && typeof doc.symbols === 'object' ? doc.symbols : {},
     customTypes: Array.isArray(doc.customTypes) ? doc.customTypes : [],
