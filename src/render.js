@@ -1219,6 +1219,10 @@ function buildController(model, options = {}) {
   // holds the nodes with no position yet, which take no room. A hidden field
   // takes the room it needs once shown.
   function placeFields(fields, pending) {
+    if (fields.empty()) {
+      return;
+    }
+
     const all = cy.nodes('[group="field"]');
 
     // Cytoscape gives a hidden node an empty box.
