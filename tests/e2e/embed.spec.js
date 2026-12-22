@@ -407,6 +407,9 @@ test.describe('Embedding', { tag: '@runner-1' }, () => {
       await inspectMounted(page, { config: CONFIG, links: SECRET_LINKS }, ARTICLE);
       await expect(hostLink(page)).toHaveText('SecretLabel');
 
+      // A scroll of the page can hide an open submenu.
+      await scrollToApp(page);
+
       const saved = await saveFrom(page, format);
       const text = readFileSync(await saved.path(), 'utf8');
 
