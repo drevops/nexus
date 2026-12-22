@@ -9,7 +9,7 @@
  *
  * `Nexus.mount()` in `src/nexus.js` calls startApp() once the markup is in
  * place, then opens the page's diagram through openHostDocument() or
- * openHostConfig().
+ * openHostConfig(). hostDocument() returns the open diagram to the page.
  */
 
 import { isModelConfig, parseConfig } from './parser.js';
@@ -34,7 +34,7 @@ import { initHelpLinks } from './help-panel.js';
 import { decodeDocument, documentLink, encodeDocument, linkParams } from './doc-link.js';
 import { initIcons, icon } from './icons.js';
 import { DEFAULT_TITLE } from './model.js';
-import { exportLayout, importLayout, getController } from './store.js';
+import { exportLayout, importLayout, getController, getState } from './store.js';
 import { templateTitle } from './templates.js';
 import { downloadTemplates, forgetTemplate, rowTemplate, templateText } from './template-list.js';
 import { $, appElement, fromApp, ownsPage, query, queryAll } from './dom.js';
@@ -386,11 +386,15 @@ function showLanding() {
   downloadTemplates();
 }
 
+function diagramTitle() {
+  return $('diagram-title').value || DEFAULT_TITLE;
+}
+
 function saveAs(format) {
   const controller = getController();
 
   if (controller) {
-    SAVERS[format.id](controller, $('diagram-title').value || DEFAULT_TITLE);
+    SAVERS[format.id](controller, diagramTitle());
   }
 }
 
@@ -499,7 +503,7 @@ async function copyLink() {
     return;
   }
 
-  const title = $('diagram-title').value || DEFAULT_TITLE;
+  const title = diagramTitle();
   const doc = { ...currentDocument(controller, title), ui: null };
   const target = controller.tidyTarget();
   const page = window.location.href;
@@ -808,6 +812,27 @@ export function startApp({ theme = null } = {}) {
  */
 export function openHostDocument(doc, { title = null } = {}) {
   showDocument(title === null ? doc : { ...doc, title: title }, 'Opened from the host page');
+}
+
+/**
+ * Returns the open diagram as the `.nexus.json` document Save writes. Throws
+ * when no diagram is open and while a comparison is.
+ */
+export function hostDocument() {
+  const controller = getController();
+
+  if (!controller) {
+    throw new Error('No diagram is open.');
+  }
+
+  // The canvas holds both models of a comparison.
+  if (getState().comparison) {
+    throw new Error('The diagram has no document while a comparison is open.');
+  }
+
+  // The document shares objects with the live graph and the panel layout, so
+  // the page gets a copy.
+  return JSON.parse(JSON.stringify(currentDocument(controller, diagramTitle())));
 }
 
 /**

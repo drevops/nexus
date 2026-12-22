@@ -95,7 +95,8 @@ The drevops maintainers operate the repository, the releases and the site (assum
   - I18 Mount options are read from the object's own keys only. An unknown key, a document with a config, annotations without a config or an option of the wrong type throws before the page changes. Enforced: `src/mount-options.js` `readMountOptions`, `readOwn`.
   - I19 A mount rejects a container outside the page, one in a closed shadow root and one that holds a shadow root Nexus didn't attach. A page holds 1 app. Enforced: `src/nexus.js` `mount`, `hostElement`, `inClosedShadowRoot`.
   - I20 The app draws in an open shadow root styled with `:host { all: initial }`, and every lookup goes through that root. Enforced: `src/nexus.js` `shadowFor`, `src/dom.js` `mountApp`, `src/styles.css` `:host`.
-- sinks: the app markup written into `innerHTML` in `src/nexus.js` `start`, and the `stylesheet` and `baseUrl` that templates, the skill and manual images load from.
+  - I29 `getDocument()` returns a detached JSON copy of the open document, and throws with no diagram open and during a comparison, so the compared model never comes back as part of the open one. The host page could already read the diagram through the open shadow root. Enforced: `src/app.js` `hostDocument`.
+- sinks: the app markup written into `innerHTML` in `src/nexus.js` `start`, the copy of the open document that `getDocument()` returns to the host page, whose strings are still P1 input for whatever stores or draws them, and the `stylesheet` and `baseUrl` that templates, the skill and manual images load from.
 
 ### S6 Build, release and repository automation
 - paths: `.github/workflows/**`, `scripts/**`, `package.json`, `package-lock.json`, `.npmrc`, `vendor.json`, `renovate.json`, `src/version.js`, `src/templates.js`, `templates/**`

@@ -50,8 +50,9 @@ export function documentFromGraph(cy, meta = {}) {
   const layout = {};
   cy.nodes().forEach((node) => {
     // Layout runs skip hidden proxies, so their positions are stale (see
-    // placeProxies() in render.js).
-    if (node.data('group') === 'proxy' && !node.visible()) {
+    // placeProxies() in render.js). Cytoscape's visible() can return a value
+    // cached before the last class change, and reading a style can't.
+    if (node.data('group') === 'proxy' && node.style('display') === 'none') {
       return;
     }
     const position = node.position();

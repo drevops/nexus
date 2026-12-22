@@ -36,8 +36,9 @@ const DOC = {
 };
 
 // Saves a headless graph of the elements. The preset layout keeps their
-// positions, and styleEnabled lets visible() see the .hidden class.
-function saveGraph(elements, meta) {
+// positions, and styleEnabled applies the .hidden class. `prepare` changes the
+// graph before the save.
+function saveGraph(elements, meta, prepare = () => {}) {
   const cy = globalThis.cytoscape({
     headless: true,
     styleEnabled: true,
@@ -48,6 +49,8 @@ function saveGraph(elements, meta) {
 
   // A styled instance that is never destroyed keeps the process from exiting.
   try {
+    prepare(cy);
+
     return documentFromGraph(cy, meta);
   } finally {
     cy.destroy();
@@ -205,6 +208,24 @@ test('rounds saved positions and leaves hidden proxies out of the layout', () =>
   ]);
 
   assert.deepEqual(saved.layout, { 'node.article': { x: 10, y: -21 }, 'proxy:shown': { x: 31, y: 40 } });
+});
+
+test('saves the layout of proxies shown or hidden just before the save', () => {
+  const elements = [
+    { data: { id: 'proxy:shown', group: 'proxy' }, classes: 'hidden', position: { x: 30, y: 40 } },
+    { data: { id: 'proxy:hidden', group: 'proxy' }, position: { x: 50, y: 60 } },
+  ];
+
+  const saved = saveGraph(elements, {}, (cy) => {
+    // Fills the visibility cache with the state before the change.
+    assert.deepEqual(
+      cy.nodes().map((node) => node.visible()),
+      [false, true],
+    );
+    cy.nodes().toggleClass('hidden');
+  });
+
+  assert.deepEqual(saved.layout, { 'proxy:shown': { x: 30, y: 40 } });
 });
 
 test('saves an empty graph under the default title and settings', () => {

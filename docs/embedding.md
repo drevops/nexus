@@ -74,7 +74,7 @@ When you copy only some files of a release, copy `dist/version.txt` too.
 
 ## Open another diagram
 
-The promise resolves with 2 functions that replace the diagram on screen:
+The promise resolves with an object. 2 of its functions replace the diagram on screen:
 
 | Function | Opens |
 |---|---|
@@ -88,6 +88,28 @@ const nexus = await Nexus.mount('diagram', { config: siteConfig });
 
 nexus.openDocument(savedDocument, { title: 'Last release' });
 ```
+
+## Read the open diagram
+
+The promise also resolves with `getDocument()`, which returns the open diagram as an object. Use it to store a diagram on your own server, together with its layout. The object is the document that **Save** downloads, so `openDocument()` opens it again.
+
+This example sends the open diagram to your server. Replace `/diagrams/site.nexus.json` with the address your server saves to:
+
+```js
+const doc = nexus.getDocument();
+
+await fetch('/diagrams/site.nexus.json', {
+  method: 'PUT',
+  body: JSON.stringify(doc),
+});
+```
+
+Each call returns a new copy, so changing the object leaves the diagram as it is.
+
+`getDocument()` throws an `Error` in 2 cases:
+
+- No diagram is open, such as when Nexus starts on its landing screen.
+- A [comparison](comparing.md) is open. **Save** is off then too.
 
 ## How Nexus behaves on your page
 
