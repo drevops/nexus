@@ -90,7 +90,7 @@ export const TEMPLATES = [
   {
     id: 'thunder',
     label: 'Thunder',
-    version: '8.4.7',
+    version: '8.4.8',
     summary: 'Publishing distribution: articles, paragraphs, media',
     icon: 'zap',
     color: '#3d4fb8',
@@ -100,7 +100,7 @@ export const TEMPLATES = [
       {
         name: 'Thunder',
         repo: 'https://github.com/thunder/thunder-distribution.git',
-        ref: '8.4.7',
+        ref: '8.4.8',
         paths: ['config/install', 'config/optional', 'modules/thunder_xymatic/config/install'],
       },
     ],
