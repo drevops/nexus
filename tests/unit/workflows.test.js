@@ -254,6 +254,8 @@ test("attaches the files to Release Drafter's draft before publishing it", () =>
   assert.match(script, /--latest="\$\{latest\}"/);
 });
 
+const NO_SHA256SUM = spawnSync('sha256sum', ['--version']).error !== undefined && 'the step needs sha256sum';
+
 // Answers the 'gh' calls of the publish step and logs each release edit.
 const FAKE_GH = `#!/usr/bin/env bash
 case "$*" in
@@ -268,7 +270,7 @@ case "$*" in
 esac
 `;
 
-test('publishes only the files the build made, from a tag that has not moved', async (t) => {
+test('publishes only the files the build made, from a tag that has not moved', { skip: NO_SHA256SUM }, async (t) => {
   const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.publish.steps;
   const script = steps.find((step) => step.name === 'Publish the release').run;
   const digest = (text) => 'sha256:' + createHash('sha256').update(text).digest('hex');
