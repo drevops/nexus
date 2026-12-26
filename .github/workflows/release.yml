@@ -111,7 +111,7 @@ jobs:
             if [ "${file}" = "nexus-${TAG}.intoto.jsonl" ]; then
               continue
             fi
-            gh attestation verify "${file}" --bundle "nexus-${TAG}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml"
+            gh attestation verify "${file}" --bundle "nexus-${TAG}.intoto.jsonl" --repo "${GITHUB_REPOSITORY}" --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" --source-ref "${GITHUB_REF}"
           done
 
       - name: Upload release files
@@ -130,6 +130,9 @@ jobs:
     name: Publish
     needs: build
     runs-on: ubuntu-latest
+
+    # The environment's protection rules apply before the job can publish.
+    environment: release
 
     permissions:
       actions: read # Wait for the running Release Drafter runs.
@@ -153,14 +156,15 @@ jobs:
           done
 
       # The files must match the commit the tag points to, and a tag can be
-      # moved while the build runs or the job waits.
+      # moved while the build runs or the job waits. The full ref keeps a branch
+      # with the tag's name from answering for it.
       - name: Check the tag has not moved
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          tag_sha="$(gh api "repos/${GH_REPO}/commits/${TAG}" --jq .sha)"
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
           if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
             echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the files were built from."
             exit 1
@@ -221,6 +225,23 @@ jobs:
             notes="${notes//...${draft}/...${TAG}}"
           fi
           printf '%s\n' "${notes}" > "${RUNNER_TEMP}/notes.md"
+
+          # The tag can move while the files upload.
+          tag_sha="$(gh api "repos/${GH_REPO}/commits/refs/tags/${TAG}" --jq .sha)"
+          if [ "${tag_sha}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag '${TAG}' now points to ${tag_sha}, not to ${GITHUB_SHA}, which the files were built from."
+            exit 1
+          fi
+
+          # Write access is enough to change the assets of a draft, so only the
+          # files that the build job made are published.
+          expected="$(cd release && sha256sum -- * | sed 's/^/sha256:/' | sort)"
+          attached="$(gh release view "${TAG}" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort)"
+          if [ "${attached}" != "${expected}" ]; then
+            diff <(echo "${expected}") <(echo "${attached}") || true
+            echo "::error::The assets of draft release '${TAG}' differ from the files the build job made. Delete the assets marked '>' from the draft, then re-run the failed jobs."
+            exit 1
+          fi
 
           gh release edit "${TAG}" --notes-file "${RUNNER_TEMP}/notes.md" --draft=false --prerelease="${prerelease}" --latest="${latest}" --verify-tag
 

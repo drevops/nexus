@@ -11,7 +11,7 @@ Every push to `main` runs the **Draft release notes** workflow. It keeps a draft
 The release workflow runs 3 jobs:
 
 1. **Build** stops when the tag isn't a version or the tagged commit isn't on `main`. It installs the dependencies and stamps the tag as the app version in `src/version.js`. `npm run assemble` then builds `dist/nexus.js`, `dist/nexus.css` and `dist/version.txt` and assembles them with `index.html`, `llms.txt`, `templates/`, `schema/`, `skills/`, `docs/` and the favicon. It packs and checksums the site, attests the provenance of the files and verifies each file against that attestation with `gh attestation verify`.
-2. **Publish** checks that the tag still points to the commit it built. It attaches the files to Release Drafter's draft and publishes the release. When the draft carries a different guessed version, the job renames it to the tag. With no draft, it creates one.
+2. **Publish** waits for approval when the `release` environment has a required reviewer. It checks that the tag still points to the commit it built, attaches the files to Release Drafter's draft and publishes the release. It stops when the draft holds any other file. When the draft carries a different guessed version, the job renames it to the tag. With no draft, it creates one.
 3. **Deploy** deploys the site to GitHub Pages, which serves it at https://nexus.drevops.com.
 
 In the following filenames, `TAG` is the version tag. Every release attaches 4 files:
@@ -39,6 +39,18 @@ The domain resolves through a `CNAME` record for `nexus` in the `drevops.com` DN
 
 Releases are immutable, so a published release keeps its files and its tag. Check that **Settings > General > Releases** has release immutability turned on.
 
+### Require approval for a release
+
+The **Publish** job uses the `release` environment. With a required reviewer on that environment, a pushed tag publishes nothing until the reviewer approves the run. Without one, the job publishes right away.
+
+To require approval:
+
+1. Under **Settings > Environments**, open `release`, or create it.
+2. Select **Required reviewers** and add at least 1 maintainer.
+3. Under **Deployment branches and tags**, choose **Selected branches and tags** and add the tag rule `*.*.*`. Delete every other rule.
+
+The approval covers only the release workflow. Anyone with write access can still publish a GitHub release for an existing tag by hand, so give write access only to people you trust to release.
+
 ## Release a version
 
 Follow 3 rules for every release:
@@ -64,13 +76,13 @@ To release a version:
        git tag 1.2.3 origin/main
        git push origin 1.2.3
 
-6. On the **Actions** tab, open the **Release** run for the tag. Confirm that it passes and that the release on the **Releases** page holds the 4 files from [What a release publishes](#what-a-release-publishes).
+6. On the **Actions** tab, open the **Release** run for the tag. If it shows **Review deployments**, click it, select `release` and click **Approve and deploy**. Confirm that it passes and that the release on the **Releases** page holds the 4 files from [What a release publishes](#what-a-release-publishes).
 7. Download `nexus-TAG.tar.gz`, `checksums.txt` and `nexus-TAG.sha256` into 1 folder, and verify each file there:
 
    ```bash
-   gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
-   gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
-   gh attestation verify nexus-1.2.3.sha256 --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
+   gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml --source-ref refs/tags/1.2.3
+   gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml --source-ref refs/tags/1.2.3
+   gh attestation verify nexus-1.2.3.sha256 --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml --source-ref refs/tags/1.2.3
    ```
 
 ## Change the release process

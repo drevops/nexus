@@ -38,16 +38,16 @@ sha256sum --check nexus-1.2.3.sha256
 
 On macOS, run `shasum -a 256 --check nexus-1.2.3.sha256` instead. The command fails when either file is missing or changed.
 
-GitHub also stores the attestation. To check that a file was built from this repository by that workflow, run the GitHub CLI in the folder that holds it:
+GitHub also stores the attestation. To check that the release workflow built a file from the release's tag, run the GitHub CLI in the folder that holds it:
 
 ```bash
-gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
+gh attestation verify nexus-1.2.3.tar.gz --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml --source-ref refs/tags/1.2.3
 ```
 
 To check a file that https://nexus.drevops.com serves, download `checksums.txt` from the release and verify its attestation first. Then download the file and compare it with its line in `checksums.txt`, where paths are relative to the site root:
 
 ```bash
-gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml
+gh attestation verify checksums.txt --repo drevops/nexus --signer-workflow drevops/nexus/.github/workflows/release.yml --source-ref refs/tags/1.2.3
 curl -sSO https://nexus.drevops.com/dist/nexus.js
 grep '  dist/nexus.js$' checksums.txt
 shasum -a 256 nexus.js
