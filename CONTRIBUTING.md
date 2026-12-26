@@ -4,7 +4,7 @@ Thank you for considering a contribution to Nexus. This guide covers setting up 
 
 ## Local setup
 
-Nexus is ES modules in `src/` plus vendored libraries under `assets/vendor/`, which `npm run build` bundles into `dist/nexus.js` and `dist/nexus.css` for `index.html` to load. Install Node.js 22.13.0 or later with npm 11.10.0 or later. Older npm releases ignore the 7-day `min-release-age` that `.npmrc` sets for new package versions. To build the app and serve it at http://127.0.0.1:8000, run:
+Nexus is ES modules in `src/` plus vendored libraries under `assets/vendor/`, which `npm run build` bundles into `dist/nexus.js` and `dist/nexus.css` for `index.html` to load. Install Node.js 22.13.0 or later with npm 11.10.0 or later. Older npm releases ignore the 3-day `min-release-age` that `.npmrc` sets for new package versions. To build the app and serve it at http://127.0.0.1:8000, run:
 
     npm install
     npm start

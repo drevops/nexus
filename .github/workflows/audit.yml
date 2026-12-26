@@ -20,7 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     # Scorecard runs only its local checks on a pull request, so code scanning
     # misses 2 of the categories main uploads and reports a neutral result.
-    if: ${{ github.event_name != 'pull_request' }}
+    # Scorecard fails on any branch but the default.
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) }}
 
     permissions:
       actions: read

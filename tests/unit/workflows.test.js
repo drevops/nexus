@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
 
 // The vendored UMD build exports nothing to an ES module import and sets
 // globalThis.jsyaml instead.
@@ -66,6 +67,17 @@ test('installs dependencies without running their scripts', () => {
   assert.ok(installs.length > 0);
   installs.forEach(({ where, step }) => assert.match(step.run, /--ignore-scripts/, where));
   assert.match(readFileSync(join(ROOT, '.npmrc'), 'utf8'), /^ignore-scripts=true$/m);
+});
+
+test('never starts on pull_request_target, which gives a fork pull request a write token', () => {
+  WORKFLOWS.forEach(({ name, workflow }) => assert.ok(!('pull_request_target' in workflow.on), name));
+});
+
+test('assigns authors only to pull requests from this repository', () => {
+  const assign = WORKFLOWS.find(({ name }) => name === 'assign-author.yml').workflow;
+
+  assert.deepEqual(Object.keys(assign.on), ['pull_request']);
+  assert.equal(assign.jobs['assign-author'].if, 'github.event.pull_request.head.repo.full_name == github.repository');
 });
 
 test('opens no debugging session', () => {
@@ -221,7 +233,7 @@ test('verifies the provenance of every release file before uploading it', () => 
   assert.match(steps[verify].run, /for file in \*; do/);
   assert.match(
     steps[verify].run,
-    /gh attestation verify "\$\{file\}" --bundle "nexus-\$\{TAG\}\.intoto\.jsonl" --repo "\$\{GITHUB_REPOSITORY\}" --signer-workflow "\$\{GITHUB_REPOSITORY\}\/\.github\/workflows\/release\.yml"/,
+    /gh attestation verify "\$\{file\}" --bundle "nexus-\$\{TAG\}\.intoto\.jsonl" --repo "\$\{GITHUB_REPOSITORY\}" --signer-workflow "\$\{GITHUB_REPOSITORY\}\/\.github\/workflows\/release\.yml" --source-ref "\$\{GITHUB_REF\}"/,
   );
 });
 
@@ -240,6 +252,97 @@ test("attaches the files to Release Drafter's draft before publishing it", () =>
   assert.match(script, /gh release create "\$\{TAG\}" --title "\$\{TAG\}" --generate-notes --draft --verify-tag/);
   assert.ok(script.indexOf('gh release upload') < script.indexOf('--draft=false'), 'the release is published before its files are attached');
   assert.match(script, /--latest="\$\{latest\}"/);
+});
+
+// Answers the 'gh' calls of the publish step and logs each release edit.
+const FAKE_GH = `#!/usr/bin/env bash
+case "$*" in
+  "release view"*isDraft*) echo draft ;;
+  "release view"*assets*) cat "\${FAKE_ASSETS}" ;;
+  "release view"*body*) echo Notes ;;
+  "release list"*) echo 1.0.0 ;;
+  "api "*"/commits/refs/tags/"*) echo "\${FAKE_TAG_SHA}" ;;
+  "release edit"*) echo "$*" >> "\${FAKE_LOG}" ;;
+  "release upload"*) ;;
+  *) echo "Unexpected call: gh $*" >&2; exit 1 ;;
+esac
+`;
+
+test('publishes only the files the build made, from a tag that has not moved', async (t) => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.publish.steps;
+  const script = steps.find((step) => step.name === 'Publish the release').run;
+  const digest = (text) => 'sha256:' + createHash('sha256').update(text).digest('hex');
+
+  for (const [name, assets, tagSha, message] of dataProviderDrafts()) {
+    await t.test(name, () => {
+      const work = mkdtempSync(join(TMP, 'publish-'));
+      const log = join(work, 'edits.log');
+
+      try {
+        mkdirSync(join(work, 'release'));
+        mkdirSync(join(work, 'bin'));
+        writeFileSync(join(work, 'release', 'nexus-1.2.3.tar.gz'), 'site');
+        writeFileSync(join(work, 'release', 'checksums.txt'), 'sums');
+        writeFileSync(join(work, 'bin', 'gh'), FAKE_GH);
+        chmodSync(join(work, 'bin', 'gh'), 0o755);
+        writeFileSync(join(work, 'assets'), assets.map(([file, text]) => digest(text) + '  ' + file + '\n').join(''));
+
+        const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+          cwd: work,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            PATH: join(work, 'bin') + delimiter + process.env.PATH,
+            TAG: '1.2.3',
+            GH_REPO: 'drevops/nexus',
+            GITHUB_SHA: 'built',
+            RUNNER_TEMP: work,
+            FAKE_ASSETS: join(work, 'assets'),
+            FAKE_TAG_SHA: tagSha,
+            FAKE_LOG: log,
+          },
+        });
+
+        assert.equal(result.status, message ? 1 : 0, result.stdout + result.stderr);
+
+        if (message) {
+          assert.match(result.stdout, message);
+          assert.ok(!existsSync(log), 'the release is published');
+        } else {
+          assert.match(readFileSync(log, 'utf8'), /^release edit 1\.2\.3 .*--draft=false --prerelease=false --latest=true/);
+        }
+      } finally {
+        rmSync(work, { recursive: true, force: true });
+      }
+    });
+  }
+});
+
+function dataProviderDrafts() {
+  const site = ['nexus-1.2.3.tar.gz', 'site'];
+  const sums = ['checksums.txt', 'sums'];
+
+  return [
+    ['the built files', [site, sums], 'built', null],
+    ['an added file', [site, sums, ['extra.sh', 'extra']], 'built', /::error::The assets of draft release '1\.2\.3' differ/],
+    ['a swapped file', [['nexus-1.2.3.tar.gz', 'other'], sums], 'built', /::error::The assets of draft release '1\.2\.3' differ/],
+    ['a missing file', [site], 'built', /::error::The assets of draft release '1\.2\.3' differ/],
+    ['a moved tag', [site, sums], 'moved', /::error::Tag '1\.2\.3' now points to moved/],
+  ];
+}
+
+test('looks the tag up by its full ref, so a branch of the same name cannot answer', () => {
+  const steps = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs.publish.steps;
+  const lookups = steps.flatMap((step) => (step.run || '').match(/repos\/\$\{GH_REPO\}\/commits\/\S+/g) || []);
+
+  assert.equal(lookups.length, 2);
+  lookups.forEach((lookup) => assert.equal(lookup, 'repos/${GH_REPO}/commits/refs/tags/${TAG}"'));
+});
+
+test('publishes from the release environment, so its protection rules apply', () => {
+  const jobs = WORKFLOWS.find(({ name }) => name === 'release.yml').workflow.jobs;
+
+  assert.equal(jobs.publish.environment, 'release');
 });
 
 test('attaches the provenance bundle to the release files after attesting them', () => {
@@ -277,7 +380,10 @@ test('runs Scorecard only on the default branch and CodeQL on pull requests too'
   const scorecard = audit.jobs.audit.steps.find((step) => String(step.uses).startsWith('ossf/scorecard-action@'));
 
   assert.ok('pull_request' in audit.on);
-  assert.equal(audit.jobs.audit.if, "${{ github.event_name != 'pull_request' }}");
+  assert.equal(
+    audit.jobs.audit.if,
+    "${{ github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref_name == github.event.repository.default_branch) }}",
+  );
   assert.doesNotMatch(String(audit.jobs.security.if), /pull_request/);
   assert.equal(scorecard.with.publish_results, true);
   assert.equal(scorecard.with.file_mode, 'git');
