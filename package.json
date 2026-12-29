@@ -54,7 +54,7 @@
     "overrides": {
         "test-exclude": {
             "glob": "^14.0.9",
-            "minimatch": "^11.0.26"
+            "minimatch": "^11.0.27"
         }
     },
     "prettier": {
