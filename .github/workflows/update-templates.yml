@@ -91,7 +91,7 @@ jobs:
       # branch with nothing left to change is deleted, which closes it.
       - name: Open or update the pull request
         id: pr
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           branch: update-templates/${{ matrix.template }}
           delete-branch: true
